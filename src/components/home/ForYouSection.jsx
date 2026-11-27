@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Sparkle } from "lucide-react";
 import { listProducts } from "@/services/product.service";
+import Link from "next/link";
+import Image from "next/image";
 const pick = (...vals) =>
   vals.find((v) => v !== undefined && v !== null && v !== "");
 
@@ -65,20 +67,22 @@ const money = (n, currency) => {
   return `${SYMBOLS[currency] ?? currency + " "}${value}`;
 };
 
-/* ------------------------------ Card ------------------------------ */
+/* ------------------------------ Products Card ------------------------------ */
 function ProductCard({ p }) {
+  if (!p.image) return null;
   return (
-    <a
+    <Link
       href={`/products/${p.id}`}
-      className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white transition-shadow duration-200 "
+      className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white transition-shadow duration-200"
     >
       <div className="relative aspect-square w-full shrink-0 overflow-hidden bg-gray-100">
         {p.image && (
-          <img
+          <Image
             src={p.image}
             alt={p.name}
-            loading="lazy"
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
+            fill
+            sizes="(max-width: 768px) 50vw, 25vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         )}
         {p.discount > 0 && (
@@ -86,10 +90,6 @@ function ProductCard({ p }) {
             -{p.discount}%
           </span>
         )}
-        <Sparkle
-          size={14}
-          className="absolute bottom-2 right-2 fill-white/70 text-white/70"
-        />
       </div>
 
       <div className="flex flex-1 flex-col px-[15px] pb-[14px] pt-[14px]">
@@ -99,7 +99,7 @@ function ProductCard({ p }) {
           </div>
         )}
 
-        <h3 className="line-clamp-2 text-[17px] font-medium leading-[23px] text-gray-900 transition-colors group-hover:text-[#6b2d8f]">
+        <h3 className="line text-[14px] font-medium leading-[23px] text-gray-900 transition-colors group-hover:text-[#6b2d8f]">
           {p.name}
         </h3>
 
@@ -128,7 +128,7 @@ function ProductCard({ p }) {
           </div>
         </div>
       </div>
-    </a>
+    </Link>
   );
 }
 
@@ -147,12 +147,10 @@ function SkeletonCard() {
   );
 }
 
-/* ----------------------------- Section ----------------------------- */
 const INITIAL_COUNT = 8;
 const LOAD_MORE_COUNT = 4;
 
-// Fallback pagination params. If the API returns a `next` URL, its query string is used instead.
-const buildParams = ({ offset, limit }) => ({ limit, offset });
+const buildParams = ({ offset, limit }) => ({ skip: offset, limit });
 
 const paramsFromNext = (next) => {
   try {
@@ -163,34 +161,33 @@ const paramsFromNext = (next) => {
 };
 
 export default function ForYouSection({ viewAllHref = "/products" }) {
-  const [items, setItems] = useState([]); // everything fetched so far
-  const [shown, setShown] = useState(INITIAL_COUNT); // how many cards are visible
-  const [serverMore, setServerMore] = useState(false); // backend may have more
-  const [status, setStatus] = useState("loading"); // loading | success | error
+  const [items, setItems] = useState([]);
+  const [shown, setShown] = useState(INITIAL_COUNT);
+  const [serverMore, setServerMore] = useState(false);
+  const [status, setStatus] = useState("loading");
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const nextParams = useRef(null);
 
-  // Fetch one batch; returns { fresh, more } and merges into `items`
   async function fetchBatch(known, limit) {
-    const params =
-      nextParams.current ?? buildParams({ offset: known.length, limit });
+    const params = buildParams({
+      offset: known.length,
+      limit,
+    });
+
     const res = await listProducts(params);
     const list = extractList(res).map(normalizeProduct);
-    const d = res?.data && !Array.isArray(res.data) ? res.data : res;
+
+    const data = res?.data && !Array.isArray(res.data) ? res.data : res;
 
     const seen = new Set(known.map((p) => p.id));
-    const fresh = list.filter((p) => !seen.has(p.id));
-    const total = known.length + fresh.length;
 
-    nextParams.current = d?.next ? paramsFromNext(d.next) : null;
+    const fresh = list.filter((p) => p.id !== undefined && !seen.has(p.id));
 
-    let more;
-    if (fresh.length === 0)
-      more = false; // API gave nothing new -> stop
-    else if (typeof d?.count === "number") more = total < d.count;
-    else if (d?.next !== undefined) more = Boolean(d.next);
-    else more = list.length >= limit;
+    const total = Number(data?.total ?? 0);
+
+    const more =
+      total > 0 ? known.length + fresh.length < total : list.length >= limit;
 
     return { fresh, more };
   }
@@ -209,10 +206,8 @@ export default function ForYouSection({ viewAllHref = "/products" }) {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Click: reveal 4 more (from what's already fetched, or fetch from the server)
   async function handleLoadMore() {
     if (loadingMore) return;
     setMoreError(false);
@@ -242,26 +237,27 @@ export default function ForYouSection({ viewAllHref = "/products" }) {
   return (
     <section className="bg-[#f8f9fc] px-6 py-8 font-sans">
       <div className="mx-auto max-w-[1650px]">
-        <div className="mb-9 flex items-start justify-between">
+        <div className="mb-7 flex items-start justify-between">
           <div>
-            <h2 className="text-4xl font-bold leading-tight text-gray-900">
+            <h2 className="text-3xl font-bold leading-tight text-gray-900">
               For You
             </h2>
-            <p className="mt-1 text-xl text-gray-600">
+            <p className="mt-1 text-lg text-gray-600">
               Products picked just for you
             </p>
           </div>
           <a
             href={viewAllHref}
-            className="mt-3 flex items-center gap-2 text-lg font-medium text-[#6b2d8f] hover:underline"
+            className="mt-3 flex items-center gap-1 text-sm font-medium text-[#6b2d8f] hover:underline"
           >
-            View All <ArrowRight size={18} />
+            View All
+            <ArrowRight size={18} />
           </a>
         </div>
 
         {status === "error" && (
           <p className="py-10 text-center text-gray-600">
-            Couldn't load products. Please refresh and try again.
+            Couldn't load products.
           </p>
         )}
         {status === "success" && items.length === 0 && (
@@ -271,7 +267,7 @@ export default function ForYouSection({ viewAllHref = "/products" }) {
         )}
 
         {status === "loading" && (
-          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {Array.from({ length: INITIAL_COUNT }).map((_, i) => (
               <SkeletonCard key={i} />
             ))}
@@ -280,7 +276,7 @@ export default function ForYouSection({ viewAllHref = "/products" }) {
 
         {status === "success" && items.length > 0 && (
           <>
-            <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
               {visible.map((p) => (
                 <ProductCard key={p.id} p={p} />
               ))}

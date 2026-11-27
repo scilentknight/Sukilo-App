@@ -2,15 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-
 import ProductCarousel from "@/components/home/ProductCarousel";
 import ForYouSection from "@/components/home/ForYouSection";
-import CategorySection from "@/components/home/CategorySection";
-import PromoBanner from "@/components/home/PromoBanner";
-import FeaturedProducts from "@/components/home/FeaturedProducts";
-import TrustSection from "@/components/home/TrustSection";
 
 import { listProducts, listCategories } from "@/services/product.service";
+import MoreAboutSukilo from "@/components/home/MoreAboutSukilo";
 
 export default function HomePage() {
   const [products, setProducts] = useState([]);
@@ -26,7 +22,6 @@ export default function HomePage() {
       .then((response) => {
         console.log("Products API Response:", response);
 
-        // Extract products from API response
         const data = response?.data ?? response;
 
         const productList = Array.isArray(data)
@@ -67,17 +62,7 @@ export default function HomePage() {
 
       <ForYouSection products={products} />
 
-      <CategorySection categories={categories} loading={loadingCats} />
-
-      <PromoBanner />
-
-      <FeaturedProducts
-        products={products}
-        loading={loadingProducts}
-        error={error}
-      />
-
-      <TrustSection />
+      <MoreAboutSukilo defaultOpen={false} />
     </main>
   );
 }

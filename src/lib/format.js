@@ -26,6 +26,14 @@ export function formatDateTime(value) {
   return Number.isNaN(date.getTime()) ? "—" : dateTimeFormatter.format(date);
 }
 
+/** Storefront price, e.g. "Rs. 1,612". NPR (or no currency) is shown as "Rs.". */
+export function formatPrice(value, currency = "NPR") {
+  const n = Number(value) || 0;
+  const label =
+    !currency || currency.toUpperCase() === "NPR" ? "Rs." : currency;
+  return `${label} ${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+}
+
 export function formatMoney(value, currency) {
   const amount = Number(value);
   const text = Number.isFinite(amount)
@@ -42,7 +50,10 @@ export function initials(value) {
   const source = String(value || "").trim();
   if (!source) return "?";
   const local = source.includes("@") ? source.split("@")[0] : source;
-  const words = local.replace(/[^a-zA-Z0-9]+/g, " ").trim().split(/\s+/);
+  const words = local
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/);
   if (!words[0]) return source[0].toUpperCase();
   if (words.length > 1) {
     return (words[0][0] + words[words.length - 1][0]).toUpperCase();

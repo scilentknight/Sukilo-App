@@ -83,7 +83,7 @@ export function hasStoredSession() {
   return readCsrfToken() !== null;
 }
 
-/** Subscribe to sign-in/sign-out changes. Returns an unsubscribe function. */
+// Subscribe to sign-in/sign-out changes
 export function subscribe(listener) {
   listeners.add(listener);
   tabChannel();
@@ -100,7 +100,7 @@ export function register({ email, phone, password, countryCode, localeCode }) {
   });
 }
 
-/** POST /api/v1/auth/otp/verify (REGISTER) — activates the account. */
+// POST /api/v1/auth/otp/verify (REGISTER)
 export function verifyRegistration({ challengeId, code }) {
   return post("/api/v1/auth/otp/verify", {
     challenge_id: challengeId,
@@ -109,15 +109,14 @@ export function verifyRegistration({ challengeId, code }) {
   });
 }
 
-/** POST /api/v1/auth/otp/resend */
+// POST /api/v1/auth/otp/resend
 export function resendRegistrationOtp({ challengeId }) {
   return post("/api/v1/auth/otp/resend", {
     challenge_id: challengeId,
     purpose: "REGISTER",
   });
 }
-
-/** POST /api/v1/auth/login */
+// POST /api/v1/auth/login
 export async function login({
   identifier,
   password,
@@ -134,7 +133,7 @@ export async function login({
   return data;
 }
 
-/** POST /api/v1/auth/password/forgot */
+// POST /api/v1/auth/password/forgot
 export function requestPasswordReset({ email, countryCode, localeCode }) {
   return post("/api/v1/auth/password/forgot", {
     email,
@@ -143,7 +142,7 @@ export function requestPasswordReset({ email, countryCode, localeCode }) {
   });
 }
 
-/** POST /api/v1/auth/otp/verify (RESET) — exchanges code for a one-time reset grant. */
+// POST /api/v1/auth/otp/verify
 export async function verifyPasswordResetCode({ challengeId, code }) {
   const data = await post("/api/v1/auth/otp/verify", {
     challenge_id: challengeId,
@@ -153,7 +152,7 @@ export async function verifyPasswordResetCode({ challengeId, code }) {
   return data.grant;
 }
 
-/** POST /api/v1/auth/password/reset */
+// POST /api/v1/auth/password/reset
 export function resetPassword({ grant, newPassword, localeCode }) {
   return post("/api/v1/auth/password/reset", {
     grant,
@@ -162,7 +161,7 @@ export function resetPassword({ grant, newPassword, localeCode }) {
   });
 }
 
-/** POST /api/v1/auth/token/refresh — rotates the refresh cookie and issues a new access token. */
+// POST /api/v1/auth/token/refresh
 export function refreshSession() {
   if (refreshInFlight) return refreshInFlight;
   const tokenBefore = accessToken;
@@ -195,7 +194,7 @@ export function refreshSession() {
   return refreshInFlight;
 }
 
-/** POST /api/v1/auth/logout — revokes the session server-side, then clears it locally. */
+// POST /api/v1/auth/logout
 export function logout() {
   return withSessionLock(async () => {
     const csrfToken = readCsrfToken();
@@ -216,10 +215,6 @@ function withBearer(options) {
   return { ...options, headers };
 }
 
-/**
- * `apiRequest` for endpoints that need a signed-in user.
- * Restores the session on first use and retries once after an expired access token is refreshed.
- */
 export async function authRequest(path, options = {}) {
   if (!accessToken) await refreshSession();
   if (!accessToken) throw new ApiError("Please sign in to continue.", 401);

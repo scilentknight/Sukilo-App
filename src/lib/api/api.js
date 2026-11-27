@@ -2,7 +2,6 @@ export const API_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
 
-/** Error for non-2xx responses and network failures (`status` is 0 for network errors). */
 export class ApiError extends Error {
   constructor(message, status, body) {
     super(message);
@@ -12,14 +11,12 @@ export class ApiError extends Error {
   }
 }
 
-/** Turns backend-relative asset paths (`/uploads/...`) into absolute URLs. */
 export function resolveAssetUrl(path) {
   if (!path) return null;
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
   return `${API_URL}${path.startsWith("/") ? "" : "/"}${path}`;
 }
 
-/** Builds a `?a=1&b=2` query string, skipping empty values. */
 export function toQueryString(params = {}) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -40,11 +37,6 @@ function errorMessage(body, status) {
   return `API request failed (${status})`;
 }
 
-/**
- * Single entry point for talking to the FastAPI backend.
- * Plain objects in `body` must already be JSON.stringify-ed;
- * FormData is sent as-is so the browser sets the multipart boundary.
- */
 export async function apiRequest(path, options = {}) {
   const { headers: customHeaders, ...requestOptions } = options;
   const headers = new Headers(customHeaders || {});
