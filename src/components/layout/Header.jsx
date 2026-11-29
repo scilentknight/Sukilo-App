@@ -338,7 +338,7 @@ function MobileNode({ node, depth = 0, onNavigate }) {
 // ─────────────────────────────────────────────────────────────
 export default function Header() {
   const { count, ready } = useCart();
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, isAdmin, isVendor, signOut } = useAuth();
   const router = useRouter();
 
   const imageInputRef = useRef(null);
@@ -536,17 +536,16 @@ export default function Header() {
         <div className="relative flex h-8 items-center justify-between bg-[#41c9b4] px-4 text-white sm:px-6">
           <div className="flex items-center gap-3 text-sm font-medium">
             <Link href="/" className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4" />
               <span>Welcome to Sukilo</span>
             </Link>
 
             <span className="hidden text-white/50 sm:block">|</span>
 
             <Link
-              href="/vendor/apply"
+              href={isVendor ? "/vendor" : "/vendor/apply"}
               className="font-semibold transition hover:text-purple-200"
             >
-              Sell on Sukilo
+              {isVendor ? "Vendor Dashboard" : "Sell on Sukilo"}
             </Link>
           </div>
 
@@ -572,14 +571,28 @@ export default function Header() {
         <div className="relative z-20 border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
           <div className="container-page flex flex-wrap items-center gap-x-4 gap-y-3 py-3 md:flex-nowrap md:gap-x-8 md:py-2">
             {/* Logo */}
-            <Link href="/" className="order-1 shrink-0">
+            <Link
+              href="/"
+              className="order-1 shrink-0 group perspective-[1000px]"
+            >
               <Image
-                src="/sukilo-logo-horizontal.png"
+                src="/Sukilo-Logo-NoBg.png"
                 alt="Sukilo"
                 width={616}
                 height={260}
                 priority
-                className="h-7 w-auto sm:h-8 md:h-10"
+                className="
+                h-7 w-auto sm:h-8 md:h-10
+                rounded
+                bg-red-500
+                shadow-[0_4px_0_#991b1b,0_8px_15px_rgba(0,0,0,0.35)]
+                transition-all duration-300 ease-out
+                group-hover:-translate-y-1
+                group-hover:rotate-x-6
+                group-hover:shadow-[0_8px_0_#991b1b,0_14px_22px_rgba(0,0,0,0.35)]
+                active:translate-y-1
+                active:shadow-[0_1px_0_#991b1b,0_3px_5px_rgba(0,0,0,0.3)]
+                "
               />
             </Link>
 
@@ -804,13 +817,23 @@ export default function Header() {
                           My Account
                         </Link>
 
-                        <Link
-                          href="/vendor/apply"
-                          onClick={() => setOpenMenu(null)}
-                          className={dropdownItem}
-                        >
-                          Sell on Sukilo
-                        </Link>
+                        {isVendor ? (
+                          <Link
+                            href="/vendor"
+                            onClick={() => setOpenMenu(null)}
+                            className={`${dropdownItem} font-medium text-emerald-600 dark:text-emerald-400`}
+                          >
+                            Vendor Panel
+                          </Link>
+                        ) : (
+                          <Link
+                            href="/vendor/apply"
+                            onClick={() => setOpenMenu(null)}
+                            className={dropdownItem}
+                          >
+                            Sell on Sukilo
+                          </Link>
+                        )}
 
                         {isAdmin && (
                           <Link

@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   addVendorDocument,
   createVendorApplication,
+  listOwnVendorApplications,
   submitVendorApplication,
   updateVendorApplication,
 } from "@/lib/vendor";
@@ -69,6 +70,7 @@ export default function VendorApplyPage() {
     legalName: "",
     displayName: "",
     vendorType: "COMPANY",
+    documentNumber: "",
   });
   const [file, setFile] = useState(null);
   const [accepted, setAccepted] = useState(false);
@@ -76,6 +78,7 @@ export default function VendorApplyPage() {
   const [serverError, setServerError] = useState(null);
   const [stage, setStage] = useState(null);
   const [result, setResult] = useState(null);
+  const [checkingExisting, setCheckingExisting] = useState(true);
 
   // Keeps the draft between retries so we never create a duplicate application.
   const [draft, setDraft] = useState(null);
@@ -86,7 +89,40 @@ export default function VendorApplyPage() {
     }
   }, [isLoading, user, router]);
 
-  if (isLoading || !user) {
+  useEffect(() => {
+    if (isLoading || !user) return;
+    let active = true;
+    listOwnVendorApplications()
+      .then((apps) => {
+        if (!active || !Array.isArray(apps) || apps.length === 0) return;
+        const latest = apps[0];
+        if (latest.onboarding_status === "APPROVED" || latest.onboarding_status === "SUBMITTED") {
+          setResult(latest);
+        } else if (latest.onboarding_status === "DRAFT" || latest.onboarding_status === "REVIEW") {
+          setForm((prev) => ({
+            ...prev,
+            countryCode: latest.country_code || prev.countryCode,
+            legalName: latest.legal_name || "",
+            displayName: latest.display_name || "",
+            vendorType: latest.vendor_type || "COMPANY",
+          }));
+          setDraft({
+            id: latest.vendor_country_id,
+            version: latest.version,
+            documentUploaded: (latest.documents?.length ?? 0) > 0,
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setCheckingExisting(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isLoading, user]);
+
+  if (isLoading || !user || checkingExisting) {
     return <LoadingSpinner message="Loading seller application…" />;
   }
 
@@ -164,6 +200,7 @@ export default function VendorApplyPage() {
         setStage("uploading");
         await addVendorDocument(application.id, {
           document_type: vendorType.documentType,
+          document_number: form.documentNumber.trim() || null,
           content_base64: await readFileAsBase64(file),
           media_type: file.type || "application/octet-stream",
         });
@@ -181,30 +218,32 @@ export default function VendorApplyPage() {
   }
 
   if (result) {
+    const isApproved = result.onboarding_status === "APPROVED";
     return (
       <div className="container-page py-12 max-w-2xl">
         <div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
           <h1 className="mt-4 text-2xl font-bold text-ink-800">
-            Application submitted
+            {isApproved ? "Seller account approved" : "Application submitted"}
           </h1>
           <p className="mt-2 text-sm text-ink-500">
             <span className="font-semibold text-ink-700">{result.display_name}</span>{" "}
-            is now waiting for review. Our team will check your details and
-            document before enabling selling.
+            {isApproved
+              ? "is approved! You can now open your Vendor Panel to set up your store, payout account, warehouse, and products."
+              : "is now waiting for review. Our team will check your details and document before enabling selling."}
           </p>
 
           <dl className="mx-auto mt-6 grid max-w-sm gap-3 text-left">
             <div className="flex items-center justify-between rounded-xl bg-ink-50 px-4 py-3">
               <dt className="text-xs text-ink-500">Status</dt>
-              <dd className="text-sm font-semibold text-amber-700">
+              <dd className={`text-sm font-semibold ${isApproved ? "text-emerald-700" : "text-amber-700"}`}>
                 {result.onboarding_status}
               </dd>
             </div>
             <div className="flex items-center justify-between rounded-xl bg-ink-50 px-4 py-3">
               <dt className="text-xs text-ink-500">Country</dt>
               <dd className="text-sm font-semibold text-ink-800">
-                {form.countryCode.toUpperCase()}
+                {(result.country_code || form.countryCode).toUpperCase()}
               </dd>
             </div>
             <div className="flex items-center justify-between rounded-xl bg-ink-50 px-4 py-3">
@@ -216,9 +255,17 @@ export default function VendorApplyPage() {
           </dl>
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {isApproved && (
+              <Link
+                href="/vendor"
+                className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+              >
+                Open Vendor Panel
+              </Link>
+            )}
             <Link
               href="/account"
-              className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+              className="rounded-lg border border-ink-200 px-5 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50"
             >
               Go to my account
             </Link>
@@ -332,7 +379,17 @@ export default function VendorApplyPage() {
             Upload your {vendorType.documentLabel}. PDF or image, up to 10 MB.
           </p>
 
-          <label className={`mt-4 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition-colors ${errors.file ? "border-rose-300 bg-rose-50" : "border-ink-200 bg-ink-50 hover:border-brand-300 hover:bg-brand-50/40"}`}>
+          <div className="mt-4 mb-4">
+            <Input
+              label="Document / Registration Number (optional)"
+              value={form.documentNumber}
+              onChange={(event) => setField("documentNumber", event.target.value)}
+              placeholder="e.g. PAN / Company Reg. No. / ID Number"
+              maxLength={80}
+            />
+          </div>
+
+          <label className={`flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition-colors ${errors.file ? "border-rose-300 bg-rose-50" : "border-ink-200 bg-ink-50 hover:border-brand-300 hover:bg-brand-50/40"}`}>
             <FileText className="mx-auto h-7 w-7 text-ink-400" />
             <span className="text-sm font-medium text-ink-700">
               {file ? file.name : "Choose a file"}

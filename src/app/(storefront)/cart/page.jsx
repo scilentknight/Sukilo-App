@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 
-const FREE_DELIVERY_ABOVE = 2000; // NPR – adjust to your policy
-const DELIVERY_FEE = 100;         // NPR
-const PROMOS = { AFNO10: 0.1 };   // demo codes – validate on the server in production
+const FREE_DELIVERY_ABOVE = 2000;
+const DELIVERY_FEE = 100;
+const PROMOS = { AFNO10: 0.1 };
 
 const npr = (n) => `Rs. ${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -18,7 +18,7 @@ const primaryBtn = `block rounded-[10px] bg-[#5b4b8a] px-5 py-3.5 text-center fo
 export default function CartPage() {
   const { items, ready, subtotal, count, setQty, removeItem, clear } = useCart();
   const [code, setCode] = useState("");
-  const [promo, setPromo] = useState(null); // { code, rate }
+  const [promo, setPromo] = useState(null);
   const [promoError, setPromoError] = useState("");
 
   const discount = promo ? subtotal * promo.rate : 0;
@@ -79,7 +79,7 @@ export default function CartPage() {
                     href={item.href || "#"}
                     className="row-span-2 block size-[72px] overflow-hidden rounded-lg bg-[#f5f3f8] sm:row-span-1 sm:size-24"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+
                     <img src={item.image} alt={item.title} className="size-full object-cover" />
                   </Link>
 

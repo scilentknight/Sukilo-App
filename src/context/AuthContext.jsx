@@ -76,9 +76,14 @@ export function AuthProvider({ children }) {
     "MODERATOR_SUPPORT",
   ];
   const isAdmin = roles.some((role) => ADMIN_ROLES.includes(role));
+  const isVendor = roles.some((role) =>
+    ["VENDOR_OWNER", "VENDOR_STAFF"].includes(role)
+  );
 
   return (
-    <AuthContext.Provider value={{ user, roles, isLoading, signOut, isAdmin }}>
+    <AuthContext.Provider
+      value={{ user, roles, isLoading, signOut, isAdmin, isVendor }}
+    >
       {children}
     </AuthContext.Provider>
   );
