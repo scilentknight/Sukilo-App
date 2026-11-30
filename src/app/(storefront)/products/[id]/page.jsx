@@ -110,7 +110,6 @@ export default function ProductDetailPage() {
     });
   }
 
-  
   function handleAdd(e) {
     flyToCart(e?.currentTarget, () => {
       addToCart();
@@ -142,7 +141,7 @@ export default function ProductDetailPage() {
           href={categoryHref}
           className="inline-flex items-center gap-1 text-ink-500 hover:text-ink-800"
         >
-          <ChevronLeft className="size-4" /> Back to category
+          <ChevronLeft className="size-4" /> Back to Home
         </Link>
         <nav
           aria-label="Breadcrumb"
@@ -178,7 +177,7 @@ export default function ProductDetailPage() {
           onBuy={handleBuy}
           added={added}
           actionsRef={actionsRef}
-          onCheckDelivery={() => { }}
+          onCheckDelivery={() => {}}
         />
       </div>
 
@@ -193,9 +192,9 @@ export default function ProductDetailPage() {
       <ProductReviews
         summary={product.review_summary}
         reviews={product.reviews}
-        onWrite={() => { }}
+        onWrite={() => {}}
       />
-      <ProductQA questions={product.questions} onAsk={() => { }} />
+      <ProductQA questions={product.questions} onAsk={() => {}} />
       <MoreFromBrand brand={product.brand} products={product.more_from_brand} />
 
       <StickyBuyBar
