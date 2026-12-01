@@ -95,8 +95,6 @@ const isLocalApiUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(
   configuredApiUrl || "",
 );
 
-// NEXT_PUBLIC_* values are embedded at build time. Keep production safe even
-// when the deployment environment is missing or mistakenly sets a local URL.
 export const API_URL = (
   process.env.NODE_ENV === "production"
     ? configuredApiUrl && !isLocalApiUrl
