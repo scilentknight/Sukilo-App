@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import OtpInput from "@/components/ui/OtpInput";
 
 import {
   verifyRegistration,
@@ -16,7 +17,7 @@ import { Alert } from "@/components/ui";
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const OTP_TTL_SECONDS = 900;
+const OTP_TTL_SECONDS = 300;
 const RESEND_INTERVAL_SECONDS = 30;
 
 function isValidUuid(value) {
@@ -396,26 +397,16 @@ function VerifyOtpContent() {
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                 {/* OTP Input */}
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-ink-700">
+                <div className="flex flex-col gap-3">
+                  <p className="text-sm font-medium text-ink-700 text-center">
                     6-Digit Code
-                  </label>
+                  </p>
 
-                  <input
+                  <OtpInput
                     ref={inputRef}
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={6}
                     value={code}
-                    onChange={(e) =>
-                      setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                    placeholder="000000"
-                    autoComplete="one-time-code"
+                    onChange={setCode}
                     disabled={expired || loading || resending}
-                    required
-                    className="w-full rounded-lg border border-ink-200 px-4 py-3 text-center text-2xl font-mono font-bold tracking-[0.5em] text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
                   />
                 </div>
 

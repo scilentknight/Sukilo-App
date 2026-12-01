@@ -6,6 +6,7 @@ import { register } from "@/lib/api/auth";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { Alert } from "@/components/ui";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -92,9 +93,6 @@ export default function RegisterPage() {
     <>
       <div className="mb-5">
         <h1 className="text-2xl font-bold text-ink-800">Create your account</h1>
-        <p className="mt-1 text-sm text-ink-500">
-          It takes less than a minute.
-        </p>
       </div>
 
       {serverError && (
@@ -118,9 +116,8 @@ export default function RegisterPage() {
           autoComplete="email"
           required
         />
-        <Input
+        <PasswordInput
           label="Password"
-          type="password"
           value={form.password}
           onChange={(e) => setField("password", e.target.value)}
           placeholder="At least 12 characters"
@@ -128,9 +125,8 @@ export default function RegisterPage() {
           autoComplete="new-password"
           required
         />
-        <Input
+        <PasswordInput
           label="Confirm Password"
-          type="password"
           value={form.confirmPassword}
           onChange={(e) => setField("confirmPassword", e.target.value)}
           placeholder="Repeat your password"
@@ -139,11 +135,11 @@ export default function RegisterPage() {
           required
         />
         <Input
-          label="Phone (optional)"
+          label="Phone"
           type="tel"
           value={form.phone}
           onChange={(e) => setField("phone", e.target.value)}
-          placeholder="+977XXXXXXXXXX"
+          placeholder="Enter phone number"
           error={errors.phone}
           autoComplete="tel"
         />
@@ -178,11 +174,11 @@ export default function RegisterPage() {
         </Button>
         <p className="text-center text-xs text-ink-400">
           By creating an account you agree to our{" "}
-          <a href="#" className="text-brand-600 hover:underline">
-            Terms of Service
+          <a href="/terms" className="text-brand-600 hover:underline">
+            Terms and Conditions
           </a>{" "}
           and{" "}
-          <a href="#" className="text-brand-600 hover:underline">
+          <a href="/privacy" className="text-brand-600 hover:underline">
             Privacy Policy
           </a>
           .

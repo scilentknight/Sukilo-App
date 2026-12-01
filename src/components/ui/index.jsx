@@ -3,40 +3,56 @@
 /** Skeleton shimmer block for loading states. */
 export function Skeleton({ className = "" }) {
   return (
-    <div
-      className={`skeleton rounded-lg ${className}`}
-      aria-hidden="true"
-    />
+    <div className={`skeleton rounded-lg ${className}`} aria-hidden="true" />
   );
 }
 
 /** Full-page centered loading spinner. */
 export function LoadingSpinner({ message = "Loading…" }) {
+  // Cuts the center out of the gradient so only a 4px ring is visible
+  const ringMask =
+    "radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px))";
+
   return (
-    <div className="flex flex-col items-center justify-center py-24 gap-4 text-ink-500">
-      <svg
-        className="animate-spin h-8 w-8 text-brand-600"
-        fill="none"
-        viewBox="0 0 24 24"
-      >
-        <circle
-          className="opacity-25"
-          cx="12"
-          cy="12"
-          r="10"
-          stroke="currentColor"
-          strokeWidth="4"
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex flex-col items-center justify-center gap-6 py-24"
+    >
+      <div className="relative h-20 w-20">
+        {/* Soft pulse behind the ring */}
+        <span className="absolute inset-0 rounded-full bg-brand-500/15 [animation-duration:2s] animate-ping motion-reduce:animate-none" />
+
+        {/* Static track */}
+        <span className="absolute inset-0 rounded-full border-4 border-brand-100" />
+
+        {/* Spinning arc that fades out behind its leading edge */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full text-brand-600 [animation-duration:1.2s] animate-spin motion-reduce:animate-none"
+          style={{
+            background:
+              "conic-gradient(from 0deg, transparent 0%, currentColor 100%)",
+            WebkitMask: ringMask,
+            mask: ringMask,
+          }}
         />
-        <path
-          className="opacity-75"
-          fill="currentColor"
-          d="M4 12a8 8 0 018-8v8z"
-        />
-      </svg>
-      <span className="text-sm">{message}</span>
+
+        {/* Brand mark in the center */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 flex items-center justify-center text-3xl font-black tracking-tight text-brand-600 animate-pulse motion-reduce:animate-none"
+        >
+          S
+        </span>
+      </div>
+
+      <span className="text-sm font-medium text-ink-500">{message}</span>
     </div>
   );
 }
+
+export default LoadingSpinner;
 
 /** Inline alert for errors and notices. */
 export function Alert({ type = "error", children }) {
@@ -69,4 +85,3 @@ export function EmptyState({ title, description, action }) {
     </div>
   );
 }
-

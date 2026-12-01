@@ -7,6 +7,7 @@ import { login } from "@/lib/api/auth";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { Alert } from "@/components/ui";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 function LoginForm() {
   const router = useRouter();
@@ -96,9 +97,8 @@ function LoginForm() {
           required
         />
         <div>
-          <Input
+          <PasswordInput
             label="Password"
-            type="password"
             value={form.password}
             onChange={(e) => setField("password", e.target.value)}
             placeholder="Your password"

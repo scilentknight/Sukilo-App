@@ -3,20 +3,32 @@ import Link from "next/link";
 
 export default function Footer() {
   return (
-    <footer className="bg-ink-900 text-ink-300 mt-16">
-      <div className="container-page py-12">
+    <footer className="bg-ink-900 text-ink-300 mt-5">
+      <div className="container-page py-6">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
           <div>
             <Link
               href="/"
-              className="inline-flex w-fit transition-opacity hover:opacity-90"
+              className="order-1 shrink-0 group perspective-[1000px]"
             >
               <Image
-                src="/sukilo-logo-light.png"
+                src="/Sukilo-Logo-NoBg.png"
                 alt="Sukilo"
-                width={429}
-                height={389}
-                className="h-16 w-auto sm:h-18"
+                width={616}
+                height={260}
+                priority
+                className="
+                h-7 w-auto sm:h-8 md:h-10
+                rounded
+                bg-red-500
+                shadow-[0_4px_0_#991b1b,0_8px_15px_rgba(0,0,0,0.35)]
+                transition-all duration-300 ease-out
+                group-hover:-translate-y-1
+                group-hover:rotate-x-6
+                group-hover:shadow-[0_8px_0_#991b1b,0_14px_22px_rgba(0,0,0,0.35)]
+                active:translate-y-1
+                active:shadow-[0_1px_0_#991b1b,0_3px_5px_rgba(0,0,0,0.3)]
+                "
               />
             </Link>
             <p className="mt-3 text-sm text-ink-400 leading-relaxed">
