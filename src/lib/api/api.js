@@ -139,7 +139,7 @@ function errorMessage(body, status) {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { headers: customHeaders, ...requestOptions } = options;
+  const { headers: customHeaders, responseType, ...requestOptions } = options;
   const headers = new Headers(customHeaders || {});
 
   if (
@@ -181,6 +181,10 @@ export async function apiRequest(path, options = {}) {
     response.headers.get("Content-Length") === "0"
   ) {
     return null;
+  }
+
+  if (responseType === "blob") {
+    return response.blob();
   }
 
   const contentType = response.headers.get("Content-Type") || "";

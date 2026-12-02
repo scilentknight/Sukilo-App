@@ -4,6 +4,8 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { login } from "@/lib/api/auth";
+import { getRoles } from "@/lib/account";
+import { resolveHomeForRoles } from "@/context/AuthContext";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { Alert } from "@/components/ui";
@@ -52,12 +54,17 @@ function LoginForm() {
         password: form.password,
         countryCode: form.countryCode.trim().toUpperCase(),
       });
+      const rolesData = await getRoles().catch(() => ({ roles: [] }));
+      const roleHome = resolveHomeForRoles(rolesData?.roles ?? []);
       const next = searchParams.get("next");
-      const target =
-        next && next.startsWith("/") && !next.startsWith("//")
-          ? next
-          : "/account";
-      router.push(target);
+      const hasSpecificNext =
+        next &&
+        next.startsWith("/") &&
+        !next.startsWith("//") &&
+        next !== "/" &&
+        next !== "/account";
+      const target = hasSpecificNext ? next : roleHome;
+      router.replace(target);
     } catch (err) {
       setServerError(err.message);
     } finally {

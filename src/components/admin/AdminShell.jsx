@@ -17,10 +17,8 @@ export default function AdminShell({ children }) {
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is only readable after mount
       setCollapsed(window.localStorage.getItem(STORAGE_KEY) === "true");
     } catch {
-      /* Storage can be unavailable in private windows. */
     }
   }, []);
 
@@ -37,7 +35,6 @@ export default function AdminShell({ children }) {
       try {
         window.localStorage.setItem(STORAGE_KEY, String(next));
       } catch {
-        /* Ignore storage failures; the layout still works. */
       }
       return next;
     });

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Sparkle } from "lucide-react";
+import { ArrowRight, Sparkle, Heart } from "lucide-react";
+import { getWishlist, toggleWishlist } from "@/lib/wishlist";
 import { listProducts } from "@/services/product.service";
 import Link from "next/link";
 import Image from "next/image";
@@ -67,24 +68,81 @@ const money = (n, currency) => {
   return `${SYMBOLS[currency] ?? currency + " "}${value}`;
 };
 
-/* ------------------------------ Products Card ------------------------------ */
 function ProductCard({ p }) {
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [heartAnimating, setHeartAnimating] = useState(false);
+
+  useEffect(() => {
+    const checkWishlist = () => {
+      const wishlist = getWishlist();
+
+      setIsWishlisted(
+        wishlist.some((item) => String(item.id) === String(p.id)),
+      );
+    };
+
+    checkWishlist();
+
+    window.addEventListener("sukilo:wishlist-updated", checkWishlist);
+
+    return () => {
+      window.removeEventListener("sukilo:wishlist-updated", checkWishlist);
+    };
+  }, [p.id]);
+
+  const handleWishlist = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const added = toggleWishlist(p);
+
+    setIsWishlisted(added);
+
+    if (added) {
+      setHeartAnimating(false);
+
+      requestAnimationFrame(() => {
+        setHeartAnimating(true);
+      });
+
+      setTimeout(() => {
+        setHeartAnimating(false);
+      }, 450);
+    }
+  };
+
   if (!p.image) return null;
+
   return (
     <Link
       href={`/products/${p.id}`}
       className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white transition-shadow duration-200"
     >
       <div className="relative aspect-square w-full shrink-0 overflow-hidden bg-gray-100">
-        {p.image && (
-          <Image
-            src={p.image}
-            alt={p.name}
-            fill
-            sizes="(max-width: 768px) 50vw, 25vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+        <Image
+          src={p.image}
+          alt={p.name}
+          fill
+          sizes="(max-width: 768px) 50vw, 25vw"
+          className="object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+
+        <button
+          type="button"
+          onClick={handleWishlist}
+          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          title={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-md transition-transform duration-200 hover:scale-110 active:scale-90"
+        >
+          <Heart
+            className={`h-5 w-5 transition-colors duration-200 ${
+              isWishlisted
+                ? "fill-red-500 text-red-500"
+                : "text-gray-500 hover:text-red-500"
+            } ${heartAnimating ? "animate-heart-pop" : ""}`}
           />
-        )}
+        </button>
+
         {p.discount > 0 && (
           <span className="absolute left-[9px] top-[9px] rounded bg-[#bf3a0c] px-2 py-[5px] text-[15px] font-semibold leading-none text-white">
             -{p.discount}%
@@ -108,6 +166,7 @@ function ProductCard({ p }) {
             <span className="text-xl font-bold leading-7 text-gray-900">
               {money(p.price, p.currency)}
             </span>
+
             {p.oldPrice > 0 && (
               <span className="text-sm text-gray-400 line-through">
                 {money(p.oldPrice, p.currency)}
@@ -117,11 +176,16 @@ function ProductCard({ p }) {
 
           <div className="mt-3 flex items-center justify-between gap-2 text-[15px] text-gray-500">
             <span className="truncate">{p.category}</span>
+
             <span
-              className={`flex shrink-0 items-center gap-1 whitespace-nowrap ${p.inStock ? "text-green-600" : "text-red-600"}`}
+              className={`flex shrink-0 items-center gap-1 whitespace-nowrap ${
+                p.inStock ? "text-green-600" : "text-red-600"
+              }`}
             >
               <span
-                className={`h-[7px] w-[7px] rounded-full ${p.inStock ? "bg-green-500" : "bg-red-500"}`}
+                className={`h-[7px] w-[7px] rounded-full ${
+                  p.inStock ? "bg-green-500" : "bg-red-500"
+                }`}
               />
               {p.inStock ? "In Stock" : "Out of Stock"}
             </span>

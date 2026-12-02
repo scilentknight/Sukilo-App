@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, FileText } from "lucide-react";
+import { CheckCircle2, FileText, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
   addVendorDocument,
@@ -38,9 +38,17 @@ const VENDOR_TYPES = {
   },
 };
 
+const DOCUMENT_TYPE_OPTIONS = [
+  { value: "REGISTRATION", label: "Business / Company Registration" },
+  { value: "TAX", label: "Tax / PAN / VAT Certificate" },
+  { value: "OWNER_ID", label: "Owner Photo ID" },
+  { value: "BANK", label: "Bank Verification Letter" },
+  { value: "BRAND_AUTH", label: "Brand Authorization Letter" },
+];
+
 const STAGE_LABELS = {
   saving: "Saving your business details…",
-  uploading: "Uploading your document…",
+  uploading: "Uploading your documents…",
   submitting: "Submitting your application…",
 };
 
@@ -70,9 +78,9 @@ export default function VendorApplyPage() {
     legalName: "",
     displayName: "",
     vendorType: "COMPANY",
-    documentNumber: "",
   });
-  const [file, setFile] = useState(null);
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const [existingDocuments, setExistingDocuments] = useState([]);
   const [accepted, setAccepted] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState(null);
@@ -106,10 +114,10 @@ export default function VendorApplyPage() {
             displayName: latest.display_name || "",
             vendorType: latest.vendor_type || "COMPANY",
           }));
+          setExistingDocuments(latest.documents || []);
           setDraft({
             id: latest.vendor_country_id,
             version: latest.version,
-            documentUploaded: (latest.documents?.length ?? 0) > 0,
           });
         }
       })
@@ -132,16 +140,55 @@ export default function VendorApplyPage() {
   function setField(name, value) {
     setForm((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
-    if (name === "vendorType" && draft) {
-      setDraft({ ...draft, documentUploaded: false });
+    if (name === "vendorType") {
+      const nextDefaultType = VENDOR_TYPES[value]?.documentType;
+      if (nextDefaultType) {
+        setPendingFiles((current) =>
+          current.map((entry, idx) =>
+            idx === 0 ? { ...entry, documentType: nextDefaultType } : entry,
+          ),
+        );
+      }
     }
   }
 
   function handleFileChange(event) {
-    const selected = event.target.files?.[0] ?? null;
-    setFile(selected);
+    const selected = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (selected.length === 0) return;
+
+    const oversized = selected.find((item) => item.size > MAX_DOCUMENT_BYTES);
+    if (oversized) {
+      setErrors((current) => ({
+        ...current,
+        file: `"${oversized.name}" exceeds 10 MB.`,
+      }));
+      return;
+    }
+
+    setPendingFiles((current) => [
+      ...current,
+      ...selected.map((file, idx) => ({
+        id: `${file.name}-${file.size}-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+        file,
+        documentType:
+          current.length === 0 && existingDocuments.length === 0
+            ? vendorType.documentType
+            : "TAX",
+        documentNumber: "",
+      })),
+    ]);
     setErrors((current) => ({ ...current, file: undefined }));
-    if (draft) setDraft({ ...draft, documentUploaded: false });
+  }
+
+  function updatePendingFile(id, patch) {
+    setPendingFiles((current) =>
+      current.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)),
+    );
+  }
+
+  function removePendingFile(id) {
+    setPendingFiles((current) => current.filter((entry) => entry.id !== id));
   }
 
   function validate() {
@@ -150,9 +197,20 @@ export default function VendorApplyPage() {
     if (!form.displayName.trim()) next.displayName = "Enter the store name.";
     if (!/^[a-zA-Z]{2}$/.test(form.countryCode.trim()))
       next.countryCode = "Use a 2-letter country code, e.g. NP.";
-    if (!file) next.file = `Attach your ${vendorType.documentLabel}.`;
-    else if (file.size > MAX_DOCUMENT_BYTES)
-      next.file = "The file must be 10 MB or smaller.";
+
+    const allDocTypes = new Set([
+      ...existingDocuments.map((doc) => doc.document_type),
+      ...pendingFiles.map((item) => item.documentType),
+    ]);
+
+    if (existingDocuments.length + pendingFiles.length === 0) {
+      next.file = `Attach at least your ${vendorType.documentLabel}.`;
+    } else if (!allDocTypes.has(vendorType.documentType)) {
+      next.file = `At least one file must be set to ${vendorType.documentType.replace("_", " ")} (${vendorType.documentLabel}).`;
+    } else if (pendingFiles.some((item) => item.file.size > MAX_DOCUMENT_BYTES)) {
+      next.file = "Each file must be 10 MB or smaller.";
+    }
+
     if (!accepted) next.accepted = "Accept the seller terms to continue.";
     return next;
   }
@@ -185,7 +243,6 @@ export default function VendorApplyPage() {
         application = {
           id: created.vendor_country_id,
           version: created.version,
-          documentUploaded: false,
         };
       } else {
         const updated = await updateVendorApplication(application.id, {
@@ -196,16 +253,23 @@ export default function VendorApplyPage() {
       }
       setDraft(application);
 
-      if (!application.documentUploaded) {
+      if (pendingFiles.length > 0) {
         setStage("uploading");
-        await addVendorDocument(application.id, {
-          document_type: vendorType.documentType,
-          document_number: form.documentNumber.trim() || null,
-          content_base64: await readFileAsBase64(file),
-          media_type: file.type || "application/octet-stream",
-        });
-        application = { ...application, documentUploaded: true };
-        setDraft(application);
+        const uploadedList = [...existingDocuments];
+        const remaining = [...pendingFiles];
+        for (const item of pendingFiles) {
+          const uploadedDoc = await addVendorDocument(application.id, {
+            document_type: item.documentType,
+            document_number: item.documentNumber.trim() || null,
+            content_base64: await readFileAsBase64(item.file),
+            media_type: item.file.type || "application/octet-stream",
+          });
+          uploadedList.push(uploadedDoc);
+          const idx = remaining.findIndex((r) => r.id === item.id);
+          if (idx !== -1) remaining.splice(idx, 1);
+          setExistingDocuments([...uploadedList]);
+          setPendingFiles([...remaining]);
+        }
       }
 
       setStage("submitting");
@@ -230,7 +294,7 @@ export default function VendorApplyPage() {
             <span className="font-semibold text-ink-700">{result.display_name}</span>{" "}
             {isApproved
               ? "is approved! You can now open your Vendor Panel to set up your store, payout account, warehouse, and products."
-              : "is now waiting for review. Our team will check your details and document before enabling selling."}
+              : "is now waiting for review. Our team will check your details and uploaded documents before enabling selling."}
           </p>
 
           <dl className="mx-auto mt-6 grid max-w-sm gap-3 text-left">
@@ -370,37 +434,139 @@ export default function VendorApplyPage() {
           )}
         </section>
 
-        {/* Step 2 — document */}
+        {/* Step 2 — documents (multiple allowed) */}
         <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-sm">
-          <h2 className="text-base font-semibold text-ink-800">
-            2. Verification document
-          </h2>
-          <p className="mt-1 text-xs text-ink-500">
-            Upload your {vendorType.documentLabel}. PDF or image, up to 10 MB.
-          </p>
-
-          <div className="mt-4 mb-4">
-            <Input
-              label="Document / Registration Number (optional)"
-              value={form.documentNumber}
-              onChange={(event) => setField("documentNumber", event.target.value)}
-              placeholder="e.g. PAN / Company Reg. No. / ID Number"
-              maxLength={80}
-            />
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-ink-800">
+                2. Verification documents
+              </h2>
+              <p className="mt-1 text-xs text-ink-500">
+                Upload your {vendorType.documentLabel} and any supporting files (tax, ID, bank). PDF or images, up to 10 MB each.
+              </p>
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">
+              <Plus size={14} />
+              Add files
+              <input
+                type="file"
+                multiple
+                accept=".pdf,image/*"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+            </label>
           </div>
 
-          <label className={`flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition-colors ${errors.file ? "border-rose-300 bg-rose-50" : "border-ink-200 bg-ink-50 hover:border-brand-300 hover:bg-brand-50/40"}`}>
+          {existingDocuments.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+                Already uploaded ({existingDocuments.length})
+              </p>
+              <ul className="space-y-2">
+                {existingDocuments.map((doc) => (
+                  <li
+                    key={doc.vendor_document_id}
+                    className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2 text-xs text-ink-700"
+                  >
+                    <span className="flex items-center gap-2 font-medium">
+                      <FileText size={14} className="text-emerald-600" />
+                      {doc.document_type.replace("_", " ")}
+                    </span>
+                    <span className="font-semibold text-emerald-700">
+                      {doc.verification_status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {pendingFiles.length > 0 && (
+            <ul className="mt-4 space-y-3">
+              {pendingFiles.map((item) => (
+                <li
+                  key={item.id}
+                  className="rounded-xl border border-ink-200 bg-ink-50/60 p-3.5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <FileText className="h-5 w-5 shrink-0 text-brand-600" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink-800">
+                          {item.file.name}
+                        </p>
+                        <p className="text-xs text-ink-500">
+                          {formatFileSize(item.file.size)}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removePendingFile(item.id)}
+                      aria-label={`Remove ${item.file.name}`}
+                      className="rounded-md p-1.5 text-ink-400 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-600">
+                        Document type
+                      </span>
+                      <select
+                        value={item.documentType}
+                        onChange={(e) =>
+                          updatePendingFile(item.id, { documentType: e.target.value })
+                        }
+                        className="h-9 rounded-lg border border-ink-200 bg-white px-2.5 text-xs text-ink-900 focus:border-brand-400 focus:outline-none"
+                      >
+                        {DOCUMENT_TYPE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-600">
+                        Document number (optional)
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={item.documentNumber}
+                        onChange={(e) =>
+                          updatePendingFile(item.id, { documentNumber: e.target.value })
+                        }
+                        placeholder="e.g. PAN / Reg. No."
+                        className="h-9 rounded-lg border border-ink-200 bg-white px-2.5 text-xs text-ink-900 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none"
+                      />
+                    </label>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <label
+            className={`mt-4 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition-colors ${errors.file ? "border-rose-300 bg-rose-50" : "border-ink-200 bg-ink-50 hover:border-brand-300 hover:bg-brand-50/40"}`}
+          >
             <FileText className="mx-auto h-7 w-7 text-ink-400" />
             <span className="text-sm font-medium text-ink-700">
-              {file ? file.name : "Choose a file"}
+              {pendingFiles.length > 0
+                ? "Add more files"
+                : "Choose one or more files"}
             </span>
             <span className="text-xs text-ink-500">
-              {file
-                ? formatFileSize(file.size)
-                : `${vendorType.documentType.replace("_", " ")} · PDF or image`}
+              Required: {vendorType.documentType.replace("_", " ")} · PDF or image (multi-select enabled)
             </span>
             <input
               type="file"
+              multiple
               accept=".pdf,image/*"
               onChange={handleFileChange}
               className="sr-only"

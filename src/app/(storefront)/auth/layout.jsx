@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth, resolveHomeForRoles } from "@/context/AuthContext";
 import { LoadingSpinner } from "@/components/ui";
 
 const EASE = "ease-[cubic-bezier(0.65,0,0.35,1)]";
@@ -39,7 +39,7 @@ function OverlayCopy({ active, title, text, cta, onClick }) {
 
 /* ------------------------- Shared shell (persists) ------------------------ */
 export default function AuthLayout({ children }) {
-  const { user, isLoading } = useAuth();
+  const { user, roles, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const checkedOnce = useRef(false);
@@ -55,20 +55,20 @@ export default function AuthLayout({ children }) {
   }, [routeMode]);
 
   useEffect(() => {
-    if (isLoading || checkedOnce.current) return;
+    if (isLoading || !user || checkedOnce.current) return;
     checkedOnce.current = true;
-    if (!user) return;
 
     const next = new URLSearchParams(window.location.search).get("next");
-    const fallback =
-      next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+    const hasSpecificNext =
+      next &&
+      next.startsWith("/") &&
+      !next.startsWith("//") &&
+      next !== "/" &&
+      next !== "/account";
+    const target = hasSpecificNext ? next : resolveHomeForRoles(roles);
 
-    if (window.history.length > 1) {
-      router.back();
-    } else {
-      router.replace(fallback);
-    }
-  }, [isLoading, user, router]);
+    router.replace(target);
+  }, [isLoading, user, roles, router]);
 
   useEffect(() => {
     router.prefetch(ROUTES.login);

@@ -50,15 +50,15 @@ export default function VendorLayout({ children }) {
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 transition"
+            className="hidden sm:inline-flex items-center gap-1.5 text-md font-medium text-gray-600 hover:text-gray-900 transition"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Back to Storefront
+            <ExternalLink className="h-5 w-5" />
+            Store
           </Link>
 
           <span className="hidden sm:inline text-gray-300">|</span>
 
-          <span className="text-xs font-medium text-gray-700">
+          <span className="text-md font-medium text-gray-700">
             {user?.email || "Vendor"}
           </span>
 
@@ -66,10 +66,10 @@ export default function VendorLayout({ children }) {
             type="button"
             onClick={signOut}
             title="Sign out"
-            className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
+            <LogOut className="h-5 w-5" />
+            <span className="hidden sm:inline text-base">Sign Out</span>
           </button>
         </div>
       </header>

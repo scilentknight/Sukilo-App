@@ -1,23 +1,3 @@
-/**
- * Add-to-cart animation – "photo flies into the cart".
- *
- *  1. The button squishes and a ring pulses.
- *  2. The product photo lifts off (from the gallery image if it is on screen,
- *     otherwise from the button), arcs across the page, shrinks and morphs from
- *     a rounded square into a circle.
- *  3. It sheds a glowing purple → orange trail on the way.
- *  4. It lands on the header cart: ring pulses, a burst of confetti, a "+1" pill
- *     floats up, and the cart wiggles with a glow.
- *
- * Usage:  flyToCart(buttonEl, onHit, { image: "/img.jpg", qty: 1 })
- *   - buttonEl : the clicked button (squish + ring + fallback start point)
- *   - onHit    : runs the moment the photo touches the cart (add the item here)
- *   - image    : product image URL (optional – a gradient cart badge is used if missing)
- *   - qty      : number shown in the "+N" pill
- * Needs: an element with `data-cart-icon` (header cart link) and, optionally,
- * `data-fly-source` on the gallery image so the photo starts from where it is.
- * Plain DOM + Web Animations + requestAnimationFrame – no dependency.
- */
 const CART_SELECTOR = "[data-cart-icon]";
 const SOURCE_SELECTOR = "[data-fly-source]";
 

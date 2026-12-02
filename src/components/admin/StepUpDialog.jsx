@@ -5,19 +5,20 @@ import { KeyRound, ShieldCheck, X } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { Alert } from "@/components/ui";
-import { requestStepUp, verifyStepUp } from "@/lib/stepUp";
+import { requestStepUp, verifyStepUp, verifyStepUpWithPassword } from "@/lib/stepUp";
 
 /**
- * Two-step confirmation used by sensitive admin actions.
- * Step 1 re-checks the password, step 2 verifies the emailed code.
+ * Confirmation used by sensitive admin actions.
+ * Uses password + OTP by default, or password-only when `passwordOnly` is set.
  */
 export default function StepUpDialog({
   open,
   onClose,
   actionClass,
   title = "Confirm this action",
-  description = "For your security, verify your password and a one-time code.",
+  description = "For your security, verify your password.",
   confirmLabel = "Confirm",
+  passwordOnly = false,
   onVerified,
 }) {
   const [step, setStep] = useState("password");
@@ -53,6 +54,13 @@ export default function StepUpDialog({
     setBusy(true);
     setError(null);
     try {
+      if (passwordOnly) {
+        const result = await verifyStepUpWithPassword(password, actionClass);
+        if (!result.grant) throw new Error("Verification failed. Please try again.");
+        onVerified(result.grant);
+        handleClose();
+        return;
+      }
       const result = await requestStepUp(password, actionClass);
       setChallengeId(result.challenge_id);
       setDevCode(result.dev_code ?? null);
@@ -136,7 +144,7 @@ export default function StepUpDialog({
                 Cancel
               </Button>
               <Button type="submit" loading={busy} disabled={!password}>
-                Send code
+                {passwordOnly ? confirmLabel : "Send code"}
               </Button>
             </div>
           </form>

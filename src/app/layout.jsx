@@ -1,6 +1,7 @@
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import WishlistToast from "@/components/common/WishlistToast";
 
 export const metadata = {
   title: {
@@ -16,7 +17,9 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body>
         <AuthProvider>
-          <CartProvider>{children}</CartProvider>
+          <CartProvider>
+            {children} <WishlistToast />
+          </CartProvider>
         </AuthProvider>
       </body>
     </html>

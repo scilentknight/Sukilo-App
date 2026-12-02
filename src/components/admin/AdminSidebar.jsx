@@ -7,7 +7,6 @@ import { useAuth } from "@/context/AuthContext";
 import { ADMIN_NAV } from "@/lib/nav";
 import { displayName, initials } from "@/lib/format";
 
-/** Collapsible admin navigation. Shows icons only when collapsed. */
 export default function AdminSidebar({ collapsed, mobileOpen, onNavigate }) {
   return (
     <>
@@ -21,7 +20,7 @@ export default function AdminSidebar({ collapsed, mobileOpen, onNavigate }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-ink-200 bg-white transition-[width,transform] duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-gray-200 bg-gray-100 transition-[width,transform] duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0 ${
           mobileOpen ? "translate-x-0 shadow-xl" : "-translate-x-full"
         } ${collapsed ? "md:w-[76px]" : "md:w-64"}`}
       >
@@ -31,24 +30,27 @@ export default function AdminSidebar({ collapsed, mobileOpen, onNavigate }) {
           }`}
         >
           <Link
-            href="/admin"
-            onClick={onNavigate}
-            className="flex items-center gap-3 focus-ring"
-            title="Sukilo Admin"
+            href="/"
+            className="order-1 shrink-0 group perspective-[1000px]"
           >
             <Image
-              src="/sukilo-logo-horizontal.png"
+              src="/Sukilo-Logo-NoBg.png"
               alt="Sukilo"
               width={616}
               height={260}
-              className={`h-9 w-auto shrink-0 ${collapsed ? "md:hidden" : ""}`}
-            />
-            <Image
-              src="/sukilo-mark.png"
-              alt="Sukilo"
-              width={264}
-              height={332}
-              className={`hidden h-9 w-auto shrink-0 ${collapsed ? "md:block" : "md:hidden"}`}
+              priority
+              className="
+                         h-7 w-auto sm:h-8 md:h-10
+                         rounded
+                         bg-red-500
+                         shadow-[0_4px_0_#991b1b,0_8px_15px_rgba(0,0,0,0.35)]
+                         transition-all duration-300 ease-out
+                         group-hover:-translate-y-1
+                         group-hover:rotate-x-6
+                         group-hover:shadow-[0_8px_0_#991b1b,0_14px_22px_rgba(0,0,0,0.35)]
+                         active:translate-y-1
+                         active:shadow-[0_1px_0_#991b1b,0_3px_5px_rgba(0,0,0,0.3)]
+                         "
             />
           </Link>
         </div>
@@ -77,9 +79,11 @@ export default function AdminSidebar({ collapsed, mobileOpen, onNavigate }) {
           ))}
         </nav>
 
-        <div className={`border-t border-ink-100 p-3 ${collapsed ? "md:px-2" : ""}`}>
+        {/* <div
+          className={`border-t border-ink-100 p-3 ${collapsed ? "md:px-2" : ""}`}
+        >
           <SidebarAccount collapsed={collapsed} />
-        </div>
+        </div> */}
       </aside>
     </>
   );
@@ -107,32 +111,13 @@ function SidebarLink({ item, collapsed, onNavigate }) {
       <Icon
         size={18}
         strokeWidth={active ? 2.2 : 1.8}
-        className={active ? "text-brand-600" : "text-ink-400 group-hover:text-ink-600"}
+        className={
+          active ? "text-brand-600" : "text-ink-400 group-hover:text-ink-600"
+        }
       />
-      <span className={`truncate ${collapsed ? "md:hidden" : ""}`}>{label}</span>
+      <span className={`truncate ${collapsed ? "md:hidden" : ""}`}>
+        {label}
+      </span>
     </Link>
-  );
-}
-
-function SidebarAccount({ collapsed }) {
-  const { user, roles } = useAuth();
-  const name = displayName(user);
-  const role = roles[0] ? roles[0].replaceAll("_", " ").toLowerCase() : "administrator";
-
-  return (
-    <div
-      className={`flex items-center gap-2.5 rounded-lg bg-ink-50 px-3 py-2.5 ${
-        collapsed ? "md:justify-center md:px-1" : ""
-      }`}
-      title={collapsed ? name : undefined}
-    >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
-        {initials(name)}
-      </span>
-      <span className={`min-w-0 ${collapsed ? "md:hidden" : ""}`}>
-        <span className="block truncate text-xs font-semibold text-ink-800">{name}</span>
-        <span className="block truncate text-[11px] capitalize text-ink-500">{role}</span>
-      </span>
-    </div>
   );
 }

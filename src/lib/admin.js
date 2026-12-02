@@ -152,6 +152,16 @@ export function listVendorReviews(countryCode) {
   return get("/api/v1/vendor/reviews", { country_code: countryCode });
 }
 
+export function fetchApplicationDocumentFile(vendorCountryId, vendorDocumentId) {
+  return authRequest(
+    `/api/v1/admin/vendor-applications/${vendorCountryId}/documents/${vendorDocumentId}/file`,
+    {
+      responseType: "blob",
+      headers: { Accept: "*/*" },
+    },
+  );
+}
+
 export function approveApplication(vendorCountryId, stepUpGrant) {
   return post(`/api/v1/vendor/reviews/${vendorCountryId}/approve`, undefined, {
     "X-Step-Up-Grant": stepUpGrant,

@@ -24,3 +24,14 @@ export function verifyStepUp(challengeId, code, actionClass) {
     }),
   });
 }
+
+/** Verify password only and return a step-up grant without sending an OTP. */
+export function verifyStepUpWithPassword(password, actionClass) {
+  return authRequest("/api/v1/auth/step-up/password", {
+    method: "POST",
+    body: JSON.stringify({
+      password,
+      action_class: actionClass,
+    }),
+  });
+}

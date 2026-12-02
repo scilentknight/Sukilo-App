@@ -56,25 +56,34 @@ const CATEGORIES = [
   },
 ];
 
+// Shared utility strings. The 900px breakpoint is kept as min-[901px]
+// so it matches the original max-width: 900px media query.
+const P = "m-0 text-base leading-[1.6] text-[#77727f] min-[901px]:text-lg";
+const H2 = "m-0 mb-3 text-[21px] font-semibold tracking-[-0.01em]";
+const H3 =
+  "m-0 mb-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] min-[901px]:text-[44px]";
+const H4 = "m-0 mb-4 text-[19px] font-semibold";
+const LINK =
+  "text-base text-[#77727f] no-underline hover:text-[#5b4b8a] hover:underline min-[901px]:text-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b4b8a]";
+
 export default function MoreAboutSukilo({ defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
 
   return (
-    <section className="mab">
-      <style>{css}</style>
-
+    <section className="border-t border-[#e6e3ea] bg-[#f5f3f8] text-[#1a1523] [font-family:Inter,system-ui,-apple-system,'Segoe_UI',sans-serif]">
       <button
         type="button"
-        className="mab-header"
+        className="flex w-full cursor-pointer items-center justify-between border-0 bg-transparent px-5 py-6 text-left text-lg font-semibold text-[#1a1523] min-[901px]:px-12 min-[901px]:py-6 min-[901px]:text-[22px] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#5b4b8a]"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
       >
         <span>More About Sukilo</span>
         <svg
-          className="mab-chevron"
-          data-open={open}
+          className={`shrink-0 text-[#4a4553] transition-transform duration-[250ms] ease-in-out motion-reduce:transition-none ${
+            open ? "rotate-180" : ""
+          }`}
           width="22"
           height="22"
           viewBox="0 0 24 24"
@@ -91,16 +100,21 @@ export default function MoreAboutSukilo({ defaultOpen = false }) {
 
       <div
         id={panelId}
-        className="mab-panel"
-        data-open={open}
         role="region"
         aria-hidden={!open}
+        className={`grid transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none ${
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
       >
-        <div className="mab-panel-inner">
-          <div className="mab-content">
-            <h2 className="mab-h2">Online Shopping in Nepal with AfnoBazar</h2>
-            <p className="mab-p">
-              AfnoBazar is Nepal's trusted online shopping destination, bringing
+        <div
+          className={`min-h-0 overflow-hidden ${
+            open ? "visible" : "invisible [transition:visibility_0s_.3s]"
+          }`}
+        >
+          <div className="px-5 pb-8 min-[901px]:px-12 min-[901px]:pb-12">
+            <h2 className={H2}>Online Shopping in Nepal with Sukilo</h2>
+            <p className={P}>
+              Sukilo is Nepal's trusted online shopping destination, bringing
               thousands of genuine products from verified sellers together in
               one marketplace. Whether you're looking for the latest smartphones
               and laptops, trendy fashion for men and women, home and kitchen
@@ -112,24 +126,26 @@ export default function MoreAboutSukilo({ defaultOpen = false }) {
               every product comes from a verified seller.
             </p>
 
-            <div className="mab-grid2">
+            <div className="my-8 grid grid-cols-1 gap-7 min-[901px]:my-12 min-[901px]:grid-cols-2 min-[901px]:gap-x-12 min-[901px]:gap-y-10">
               {SECTIONS.map((s) => (
                 <div key={s.title}>
-                  <h3 className="mab-h3">{s.title}</h3>
-                  <p className="mab-p">{s.text}</p>
+                  <h3 className={H3}>{s.title}</h3>
+                  <p className={P}>{s.text}</p>
                 </div>
               ))}
             </div>
 
-            <h2 className="mab-h2 mab-shop">Shop by Category</h2>
-            <div className="mab-grid4">
+            <h2 className={`${H2} mt-14`}>Shop by Category</h2>
+            <div className="mb-14 grid grid-cols-2 gap-x-5 gap-y-7 min-[901px]:grid-cols-4 min-[901px]:gap-x-12 min-[901px]:gap-y-8">
               {CATEGORIES.map((c) => (
                 <div key={c.title}>
-                  <h4 className="mab-h4">{c.title}</h4>
-                  <ul className="mab-list">
+                  <h4 className={H4}>{c.title}</h4>
+                  <ul className="m-0 grid list-none gap-3 p-0">
                     {c.links.map((l) => (
                       <li key={l}>
-                        <a href="#">{l}</a>
+                        <a href="#" className={LINK}>
+                          {l}
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -137,16 +153,16 @@ export default function MoreAboutSukilo({ defaultOpen = false }) {
               ))}
             </div>
 
-            <h2 className="mab-h2 mab-pay">
+            <h2 className={H2}>
               Easy Payments & Reliable Delivery Across Nepal
             </h2>
-            <p className="mab-p">
-              Pay your way with Cash on Delivery, eSewa, Khalti, or MyPay, and
-              track every order from checkout to your door. Every store on
-              AfnoBazar is verified, so you can buy genuine products at the best
-              prices with confidence, and enjoy simple returns and refunds. New
-              products, brands, and deals are added every day — explore today's
-              offers and trending products from across Nepal, all in one place.
+            <p className={P}>
+              Pay your way with Cash on Delivery, eSewa, Khalti, and track every
+              order from checkout to your door. Every store on Sukilo is
+              verified, so you can buy genuine products at the best prices with
+              confidence, and enjoy simple returns and refunds. New products,
+              brands, and deals are added every day — explore today's offers and
+              trending products from across Nepal, all in one place.
             </p>
           </div>
         </div>
@@ -154,74 +170,3 @@ export default function MoreAboutSukilo({ defaultOpen = false }) {
     </section>
   );
 }
-
-const css = `
-.mab {
-  --mab-bg: #f5f3f8;
-  --mab-ink: #1a1523;
-  --mab-muted: #77727f;
-  --mab-line: #e6e3ea;
-  --mab-accent: #5b4b8a;
-  background: var(--mab-bg);
-  border-top: 1px solid var(--mab-line);
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: var(--mab-ink);
-}
-.mab-header {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 32px 48px;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--mab-ink);
-  text-align: left;
-}
-.mab-header:focus-visible { outline: 2px solid var(--mab-accent); outline-offset: -4px; }
-.mab-chevron { color: #4a4553; transition: transform .25s ease; flex-shrink: 0; }
-.mab-chevron[data-open="true"] { transform: rotate(180deg); }
-
-.mab-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows .3s ease;
-}
-.mab-panel[data-open="true"] { grid-template-rows: 1fr; }
-.mab-panel-inner { overflow: hidden; min-height: 0; }
-.mab-panel:not([data-open="true"]) .mab-panel-inner { visibility: hidden; transition: visibility 0s .3s; }
-
-.mab-content { padding: 0 48px 48px; }
-.mab-h2 { margin: 0 0 12px; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
-.mab-p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--mab-muted); }
-.mab-grid2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 40px 48px;
-  margin: 48px 0;
-}
-.mab-h3 { margin: 0 0 8px; font-size: 44px; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; }
-.mab-shop { margin-top: 56px; }
-.mab-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px 48px; margin-bottom: 56px; }
-.mab-h4 { margin: 0 0 16px; font-size: 19px; font-weight: 600; }
-.mab-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.mab-list a { font-size: 18px; color: var(--mab-muted); text-decoration: none; }
-.mab-list a:hover { color: var(--mab-accent); text-decoration: underline; }
-.mab-list a:focus-visible { outline: 2px solid var(--mab-accent); outline-offset: 2px; }
-
-@media (max-width: 900px) {
-  .mab-header { padding: 24px 20px; font-size: 18px; }
-  .mab-content { padding: 0 20px 32px; }
-  .mab-p, .mab-list a { font-size: 16px; }
-  .mab-h3 { font-size: 30px; }
-  .mab-grid2 { grid-template-columns: 1fr; gap: 28px; margin: 32px 0; }
-  .mab-grid4 { grid-template-columns: 1fr 1fr; gap: 28px 20px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mab-panel, .mab-chevron { transition: none; }
-}
-`;

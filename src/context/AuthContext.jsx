@@ -17,10 +17,39 @@ import { getProfile, getRoles } from "@/lib/account";
 
 const AuthContext = createContext(null);
 
+export const ADMIN_ROLES = [
+  "SUPER_ADMIN",
+  "COUNTRY_ADMIN",
+  "COUNTRY_FINANCE",
+  "COUNTRY_OPERATIONS",
+  "MODERATOR_SUPPORT",
+];
+
+export const VENDOR_ROLES = ["VENDOR_OWNER", "VENDOR_STAFF"];
+
+export function resolveHomeForRoles(roles = []) {
+  if (roles.some((role) => ADMIN_ROLES.includes(role))) return "/admin";
+  if (roles.some((role) => VENDOR_ROLES.includes(role))) return "/vendor";
+  return "/account";
+}
+
+export function getPrimaryAdminRole(roles = []) {
+  const priority = [
+    "SUPER_ADMIN",
+    "COUNTRY_ADMIN",
+    "COUNTRY_FINANCE",
+    "COUNTRY_OPERATIONS",
+    "MODERATOR_SUPPORT",
+  ];
+
+  return priority.find((role) => roles.includes(role)) || null;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [roles, setRoles] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const primaryAdminRole = getPrimaryAdminRole(roles);
 
   const loadUserData = useCallback(async () => {
     if (!isSignedIn()) {
@@ -44,7 +73,6 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  // On mount: try to restore session from HttpOnly refresh cookie
   useEffect(() => {
     let cancelled = false;
     refreshSession().then(() => {
@@ -55,7 +83,6 @@ export function AuthProvider({ children }) {
     };
   }, [loadUserData]);
 
-  // React to sign-in / sign-out events from auth module
   useEffect(() => {
     return subscribe(() => {
       loadUserData();
@@ -68,21 +95,12 @@ export function AuthProvider({ children }) {
     setRoles([]);
   }, []);
 
-  const ADMIN_ROLES = [
-    "SUPER_ADMIN",
-    "COUNTRY_ADMIN",
-    "COUNTRY_FINANCE",
-    "COUNTRY_OPERATIONS",
-    "MODERATOR_SUPPORT",
-  ];
   const isAdmin = roles.some((role) => ADMIN_ROLES.includes(role));
-  const isVendor = roles.some((role) =>
-    ["VENDOR_OWNER", "VENDOR_STAFF"].includes(role)
-  );
+  const isVendor = roles.some((role) => VENDOR_ROLES.includes(role));
 
   return (
     <AuthContext.Provider
-      value={{ user, roles, isLoading, signOut, isAdmin, isVendor }}
+      value={{ user, roles, primaryAdminRole, isLoading, signOut, isAdmin, isVendor }}
     >
       {children}
     </AuthContext.Provider>

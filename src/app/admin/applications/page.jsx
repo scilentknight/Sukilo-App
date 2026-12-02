@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, FileText } from "lucide-react";
+import Image from "next/image";
+import { ChevronRight, Download, ExternalLink, Eye, FileText, X } from "lucide-react";
 import {
   approveApplication,
+  fetchApplicationDocumentFile,
   listAdminApplications,
   listAdminCountries,
   rejectApplication,
@@ -44,19 +46,19 @@ const ACTIONS = {
     label: "Approve",
     actionClass: "vendor.application.approve",
     confirmLabel: "Approve",
-    description: "Verify your identity to approve this seller application.",
+    description: "Enter your password to approve this seller application.",
   },
   reject: {
     label: "Reject",
     actionClass: "vendor.application.reject",
     confirmLabel: "Reject",
-    description: "Verify your identity to reject this seller application.",
+    description: "Enter your password to reject this seller application.",
   },
   "request-info": {
     label: "Request info",
     actionClass: "vendor.application.review",
     confirmLabel: "Send request",
-    description: "Verify your identity to return this application to the seller.",
+    description: "Enter your password to return this application to the seller.",
   },
 };
 
@@ -74,6 +76,9 @@ export default function AdminApplicationsPage() {
   const [reason, setReason] = useState("");
   const [actionError, setActionError] = useState(null);
   const [applying, setApplying] = useState(false);
+  const [docLoadingId, setDocLoadingId] = useState(null);
+  const [docError, setDocError] = useState(null);
+  const [previewDoc, setPreviewDoc] = useState(null);
 
   const load = useCallback(
     () =>
@@ -99,17 +104,78 @@ export default function AdminApplicationsPage() {
     setQuery(searchText.trim());
   }
 
+  function closePreview() {
+    setPreviewDoc((current) => {
+      if (current?.url) URL.revokeObjectURL(current.url);
+      return null;
+    });
+  }
+
+  useEffect(() => {
+    return () => {
+      if (previewDoc?.url) URL.revokeObjectURL(previewDoc.url);
+    };
+  }, [previewDoc]);
+
   function openApplication(row) {
+    closePreview();
     setSelected(row);
     setReason("");
     setActionError(null);
+    setDocError(null);
   }
 
   function closeDrawer() {
+    closePreview();
     setSelected(null);
     setDecision(null);
     setReason("");
     setActionError(null);
+    setDocError(null);
+  }
+
+  async function handleViewDocument(document, { download = false } = {}) {
+    if (!selected) return;
+    setDocLoadingId(document.vendor_document_id);
+    setDocError(null);
+    try {
+      const blob = await fetchApplicationDocumentFile(
+        selected.vendor_country_id,
+        document.vendor_document_id,
+      );
+      const url = URL.createObjectURL(blob);
+      const ext =
+        blob.type === "application/pdf"
+          ? ".pdf"
+          : blob.type?.startsWith("image/")
+            ? `.${blob.type.split("/")[1].replace("jpeg", "jpg")}`
+            : "";
+      const filename = `${document.document_type.toLowerCase()}-${document.vendor_document_id}${ext}`;
+
+      if (download) {
+        const link = window.document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        window.document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+
+      closePreview();
+      setPreviewDoc({
+        url,
+        mimeType: blob.type || "application/octet-stream",
+        title: humanize(document.document_type),
+        documentNumber: document.document_number,
+        filename,
+      });
+    } catch (err) {
+      setDocError(err.message || "Could not load document file.");
+    } finally {
+      setDocLoadingId(null);
+    }
   }
 
   function startDecision(nextDecision) {
@@ -336,24 +402,60 @@ export default function AdminApplicationsPage() {
 
             <section>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">
-                Documents
+                Documents ({selected.documents.length})
               </h3>
+              {docError && (
+                <div className="mb-2">
+                  <ErrorNote message={docError} />
+                </div>
+              )}
               {selected.documents.length === 0 ? (
                 <p className="text-sm text-ink-500">No documents uploaded.</p>
               ) : (
                 <ul className="space-y-2">
-                  {selected.documents.map((document) => (
-                    <li
-                      key={document.vendor_document_id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-ink-100 px-3 py-2.5"
-                    >
-                      <span className="flex items-center gap-2 text-sm text-ink-800">
-                        <FileText size={15} className="text-ink-400" />
-                        {humanize(document.document_type)}
-                      </span>
-                      <StatusBadge value={document.verification_status} />
-                    </li>
-                  ))}
+                  {selected.documents.map((document) => {
+                    const loadingDoc = docLoadingId === document.vendor_document_id;
+                    return (
+                      <li
+                        key={document.vendor_document_id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-100 px-3 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <span className="flex items-center gap-2 text-sm font-medium text-ink-800">
+                            <FileText size={15} className="shrink-0 text-ink-400" />
+                            {humanize(document.document_type)}
+                          </span>
+                          {document.document_number && (
+                            <p className="mt-0.5 pl-6 text-xs text-ink-500">
+                              Ref: {document.document_number}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <StatusBadge value={document.verification_status} />
+                          <button
+                            type="button"
+                            onClick={() => handleViewDocument(document)}
+                            disabled={loadingDoc}
+                            className="inline-flex items-center gap-1 rounded-md border border-ink-200 bg-white px-2.5 py-1 text-xs font-medium text-ink-700 hover:bg-ink-50 disabled:opacity-50"
+                          >
+                            <Eye size={13} />
+                            {loadingDoc ? "Opening…" : "View"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleViewDocument(document, { download: true })}
+                            disabled={loadingDoc}
+                            title="Download document"
+                            aria-label={`Download ${humanize(document.document_type)}`}
+                            className="inline-flex items-center rounded-md border border-ink-200 bg-white p-1.5 text-ink-600 hover:bg-ink-50 disabled:opacity-50"
+                          >
+                            <Download size={13} />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
@@ -383,6 +485,7 @@ export default function AdminApplicationsPage() {
       {selected && decision && (
         <StepUpDialog
           open
+          passwordOnly
           onClose={() => setDecision(null)}
           actionClass={ACTIONS[decision].actionClass}
           title={`${ACTIONS[decision].label} application`}
@@ -390,6 +493,96 @@ export default function AdminApplicationsPage() {
           confirmLabel={ACTIONS[decision].confirmLabel}
           onVerified={handleVerified}
         />
+      )}
+
+      {previewDoc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label="Close preview"
+            onClick={closePreview}
+            className="absolute inset-0 bg-ink-900/60"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={previewDoc.title}
+            className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-ink-200 bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-3.5">
+              <div className="min-w-0">
+                <h3 className="truncate text-base font-semibold text-ink-900">
+                  {previewDoc.title}
+                </h3>
+                {previewDoc.documentNumber && (
+                  <p className="text-xs text-ink-500">Ref: {previewDoc.documentNumber}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewDoc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-ink-200 px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-50"
+                >
+                  <ExternalLink size={13} />
+                  Open tab
+                </a>
+                <a
+                  href={previewDoc.url}
+                  download={previewDoc.filename}
+                  className="inline-flex items-center gap-1 rounded-lg border border-ink-200 px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-50"
+                >
+                  <Download size={13} />
+                  Download
+                </a>
+                <button
+                  type="button"
+                  onClick={closePreview}
+                  aria-label="Close preview"
+                  className="grid h-8 w-8 place-items-center rounded-lg text-ink-500 hover:bg-ink-100"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto bg-ink-50 p-4">
+              {previewDoc.mimeType.startsWith("image/") ? (
+                <div className="relative mx-auto h-[70vh] w-full">
+                  <Image
+                    src={previewDoc.url}
+                    alt={previewDoc.title}
+                    fill
+                    unoptimized
+                    className="object-contain"
+                  />
+                </div>
+              ) : previewDoc.mimeType === "application/pdf" ? (
+                <iframe
+                  src={previewDoc.url}
+                  title={previewDoc.title}
+                  className="h-[72vh] w-full rounded-lg border border-ink-200 bg-white"
+                />
+              ) : (
+                <div className="py-16 text-center">
+                  <FileText className="mx-auto h-10 w-10 text-ink-400" />
+                  <p className="mt-3 text-sm text-ink-600">
+                    Preview is not available for {previewDoc.mimeType}.
+                  </p>
+                  <a
+                    href={previewDoc.url}
+                    download={previewDoc.filename}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700"
+                  >
+                    <Download size={14} />
+                    Download file
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

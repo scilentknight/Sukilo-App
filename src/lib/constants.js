@@ -1,0 +1,1 @@
+export const WISHLIST_KEY = "sukilo_wishlist";

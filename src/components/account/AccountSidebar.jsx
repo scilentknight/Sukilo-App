@@ -8,7 +8,7 @@ import { ACCOUNT_NAV, isActivePath } from "./accountNav";
 import StatusPill from "./StatusPill";
 
 export default function AccountSidebar() {
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, isAdmin, isVendor, signOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -20,6 +20,16 @@ export default function AccountSidebar() {
   if (!user) return null;
 
   const initial = (user.email_masked || "U").charAt(0).toUpperCase();
+  const navItems = ACCOUNT_NAV.map((item) =>
+    item.href === "/account/seller" && isVendor
+      ? {
+          ...item,
+          href: "/vendor",
+          label: "Vendor Panel",
+          description: "Manage your store, payouts and warehouses.",
+        }
+      : item,
+  );
 
   return (
     <aside className="lg:sticky lg:top-6 lg:self-start">
@@ -46,7 +56,7 @@ export default function AccountSidebar() {
           aria-label="Account sections"
           className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0"
         >
-          {ACCOUNT_NAV.map(({ href, label, icon: Icon }) => {
+          {navItems.map(({ href, label, icon: Icon }) => {
             const active = isActivePath(pathname, href);
             return (
               <Link

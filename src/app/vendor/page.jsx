@@ -46,7 +46,7 @@ export default function VendorDashboardPage() {
     seo_description: "",
   });
   const [payoutForm, setPayoutForm] = useState({
-    account_type: "CHECKING",
+    account_type: "BANK",
     currency_code: "NPR",
     account_holder_name: "",
     account_number: "",
@@ -178,14 +178,14 @@ export default function VendorDashboardPage() {
         country_code: selectedApp.country_code || "NP",
         account_type: payoutForm.account_type,
         currency_code: payoutForm.currency_code,
-        account_holder_name: payoutForm.account_holder_name,
-        account_number: payoutForm.account_number,
-        bank_name: payoutForm.bank_name || null,
+        account_holder_name: payoutForm.account_holder_name.trim(),
+        account_number: payoutForm.account_number.replace(/\s+/g, ""),
+        bank_name: payoutForm.bank_name.trim() || null,
         is_default: payoutForm.is_default,
       });
       setSuccessMsg("Payout account added successfully!");
       setPayoutForm({
-        account_type: "CHECKING",
+        account_type: "BANK",
         currency_code: "NPR",
         account_holder_name: "",
         account_number: "",
@@ -210,12 +210,12 @@ export default function VendorDashboardPage() {
       await addVendorWarehouse({
         vendor_id: selectedApp.vendor_id,
         country_code: selectedApp.country_code || "NP",
-        code: warehouseForm.code,
-        address_line_1: warehouseForm.address_line_1,
-        city_text: warehouseForm.city_text,
-        postal_code: warehouseForm.postal_code || null,
-        contact_name: warehouseForm.contact_name || null,
-        contact_phone: warehouseForm.contact_phone || null,
+        code: warehouseForm.code.trim(),
+        address_line_1: warehouseForm.address_line_1.trim(),
+        city_text: warehouseForm.city_text.trim(),
+        postal_code: warehouseForm.postal_code.trim() || null,
+        contact_name: warehouseForm.contact_name.trim(),
+        contact_phone: warehouseForm.contact_phone.trim(),
         fulfillment_enabled: warehouseForm.fulfillment_enabled,
         pickup_enabled: warehouseForm.pickup_enabled,
         status: "ACTIVE",
@@ -724,8 +724,8 @@ export default function VendorDashboardPage() {
                     onChange={(e) => setPayoutForm({ ...payoutForm, account_type: e.target.value })}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#41c9b4] focus:outline-none"
                   >
-                    <option value="CHECKING">Checking Account</option>
-                    <option value="SAVINGS">Savings Account</option>
+                    <option value="BANK">Bank Account</option>
+                    <option value="WALLET">Digital Wallet</option>
                   </select>
                 </div>
 
@@ -762,13 +762,13 @@ export default function VendorDashboardPage() {
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                    Bank Name
+                    {payoutForm.account_type === "WALLET" ? "Wallet Provider" : "Bank Name"}
                   </label>
                   <input
                     type="text"
                     value={payoutForm.bank_name}
                     onChange={(e) => setPayoutForm({ ...payoutForm, bank_name: e.target.value })}
-                    placeholder="e.g. Nabil Bank"
+                    placeholder={payoutForm.account_type === "WALLET" ? "e.g. eSewa, Khalti" : "e.g. Nabil Bank"}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#41c9b4] focus:outline-none"
                   />
                 </div>
@@ -776,14 +776,16 @@ export default function VendorDashboardPage() {
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                  Account Number *
+                  {payoutForm.account_type === "WALLET" ? "Wallet ID / Number *" : "Account Number *"}
                 </label>
                 <input
                   type="text"
                   required
+                  minLength={4}
+                  maxLength={64}
                   value={payoutForm.account_number}
                   onChange={(e) => setPayoutForm({ ...payoutForm, account_number: e.target.value })}
-                  placeholder="Full bank account number"
+                  placeholder={payoutForm.account_type === "WALLET" ? "e.g. 9800000000" : "Full bank account number"}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono focus:border-[#41c9b4] focus:outline-none"
                 />
               </div>
@@ -899,10 +901,11 @@ export default function VendorDashboardPage() {
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                    Contact Name
+                    Contact Name *
                   </label>
                   <input
                     type="text"
+                    required
                     value={warehouseForm.contact_name}
                     onChange={(e) => setWarehouseForm({ ...warehouseForm, contact_name: e.target.value })}
                     placeholder="Manager name"
@@ -912,10 +915,11 @@ export default function VendorDashboardPage() {
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                    Contact Phone
+                    Contact Phone *
                   </label>
                   <input
                     type="text"
+                    required
                     value={warehouseForm.contact_phone}
                     onChange={(e) => setWarehouseForm({ ...warehouseForm, contact_phone: e.target.value })}
                     placeholder="+977-9800000000"

@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import ProductCarousel from "@/components/home/ProductCarousel";
 import ForYouSection from "@/components/home/ForYouSection";
 
-import { listProducts, listCategories } from "@/services/product.service";
+import { listProducts } from "@/services/product.service";
+import { listCategories } from "@/services/category.service";
 import MoreAboutSukilo from "@/components/home/MoreAboutSukilo";
 
 export default function HomePage() {

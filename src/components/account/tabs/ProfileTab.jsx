@@ -13,9 +13,9 @@ export default function ProfileTab() {
   return (
     <div className="grid gap-6">
       <Card title="Personal information">
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <InfoField label="Email" value={user.email_masked} />
-          <InfoField label="Phone" value={user.phone_masked || "—"} />
+          <InfoField label="Phone" value={user.phone_masked || "N/A"} />
           <InfoField
             label="Email verified"
             value={

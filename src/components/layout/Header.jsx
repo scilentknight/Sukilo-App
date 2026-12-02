@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
 import {
   Camera,
   Check,
@@ -13,19 +14,23 @@ import {
   MapPin,
   Menu,
   Moon,
+  ScanBarcode,
   Search,
   ShoppingCart,
-  Sparkles,
   Sun,
   User as UserIcon,
   X,
 } from "lucide-react";
+
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
+import { getWishlist } from "@/lib/wishlist";
+import { getProductByGtin } from "@/services/product.service";
 
 // ─────────────────────────────────────────────────────────────
 // Category tree
 // ─────────────────────────────────────────────────────────────
+
 const CATEGORY_TREE = [
   {
     name: "Electronics",
@@ -111,6 +116,7 @@ const hrefFor = (node) =>
 // ─────────────────────────────────────────────────────────────
 // Country, language and currency settings
 // ─────────────────────────────────────────────────────────────
+
 const COUNTRIES = [
   {
     code: "NP",
@@ -160,7 +166,12 @@ const COUNTRIES = [
     languages: ["English", "French"],
     currency: "CAD",
   },
-  { code: "AU", name: "Australia", languages: ["English"], currency: "AUD" },
+  {
+    code: "AU",
+    name: "Australia",
+    languages: ["English"],
+    currency: "AUD",
+  },
 ];
 
 const DEFAULT_COUNTRY = "NP";
@@ -190,7 +201,6 @@ function defaultsFor(code) {
 const TEAL = "bg-[#41c9b4] hover:bg-[#33b8a4]";
 const NAV_H = "h-12";
 
-// Shared dropdown styles (the panel itself; positioning is done by a wrapper)
 const dropdownCard =
   "overflow-hidden rounded-lg border border-gray-200 bg-white py-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
 
@@ -203,6 +213,7 @@ const iconButton =
 // ─────────────────────────────────────────────────────────────
 // Desktop category dropdown
 // ─────────────────────────────────────────────────────────────
+
 function DesktopNode({ node, depth = 0, flip = false }) {
   const [open, setOpen] = useState(false);
 
@@ -279,6 +290,7 @@ function DesktopNode({ node, depth = 0, flip = false }) {
 // ─────────────────────────────────────────────────────────────
 // Mobile category accordion
 // ─────────────────────────────────────────────────────────────
+
 function MobileNode({ node, depth = 0, onNavigate }) {
   const [open, setOpen] = useState(false);
 
@@ -336,25 +348,109 @@ function MobileNode({ node, depth = 0, onNavigate }) {
 // ─────────────────────────────────────────────────────────────
 // Main Header
 // ─────────────────────────────────────────────────────────────
+
 export default function Header() {
+  const router = useRouter();
+
   const { count, ready } = useCart();
   const { user, isAdmin, isVendor, signOut } = useAuth();
-  const router = useRouter();
 
   const imageInputRef = useRef(null);
 
+  // Wishlist
+  const [wishlistCount, setWishlistCount] = useState(0);
+
+  // Barcode search
+  const [barcodeOpen, setBarcodeOpen] = useState(false);
+  const [barcodeValue, setBarcodeValue] = useState("");
+  const [barcodeLoading, setBarcodeLoading] = useState(false);
+  const [barcodeError, setBarcodeError] = useState("");
+  const [barcodeProduct, setBarcodeProduct] = useState(null);
+
+  // Search
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Locale
   const [locale, setLocale] = useState(() => defaultsFor(DEFAULT_COUNTRY));
 
+  // Announcement
   const [announcementVisible, setAnnouncementVisible] = useState(false);
+
+  // Theme
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [theme, setTheme] = useState("light");
 
+  // Navigation
   const [openMenu, setOpenMenu] = useState(null);
   const [navHidden, setNavHidden] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Restore announcement visibility for this tab
+  // ─────────────────────────────────────────────────────────
+  // Barcode search
+  // ─────────────────────────────────────────────────────────
+
+  async function handleBarcodeSearch(e) {
+    e.preventDefault();
+
+    const barcode = barcodeValue.trim();
+
+    if (!barcode) {
+      setBarcodeError("Please enter a barcode number.");
+      return;
+    }
+
+    try {
+      setBarcodeLoading(true);
+      setBarcodeError("");
+      setBarcodeProduct(null);
+
+      const product = await getProductByGtin(barcode);
+
+      if (!product) {
+        setBarcodeError("No product found for this barcode.");
+        return;
+      }
+
+      setBarcodeProduct(product);
+    } catch (error) {
+      setBarcodeError(
+        error.status === 404
+          ? "No product found for this barcode."
+          : error.message || "Unable to search barcode.",
+      );
+    } finally {
+      setBarcodeLoading(false);
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // Wishlist counter
+  // ─────────────────────────────────────────────────────────
+
+  useEffect(() => {
+    const updateWishlistCount = () => {
+      setWishlistCount(getWishlist().length);
+    };
+
+    updateWishlistCount();
+
+    window.addEventListener("sukilo:wishlist-updated", updateWishlistCount);
+    window.addEventListener("storage", updateWishlistCount);
+
+    return () => {
+      window.removeEventListener(
+        "sukilo:wishlist-updated",
+        updateWishlistCount,
+      );
+
+      window.removeEventListener("storage", updateWishlistCount);
+    };
+  }, []);
+
+  // ─────────────────────────────────────────────────────────
+  // Restore announcement visibility
+  // ─────────────────────────────────────────────────────────
+
   useEffect(() => {
     try {
       setAnnouncementVisible(
@@ -365,7 +461,18 @@ export default function Header() {
     }
   }, []);
 
+  function closeAnnouncement() {
+    setAnnouncementVisible(false);
+
+    try {
+      sessionStorage.setItem(ANNOUNCEMENT_STORAGE_KEY, "true");
+    } catch {}
+  }
+
+  // ─────────────────────────────────────────────────────────
   // Restore saved theme
+  // ─────────────────────────────────────────────────────────
+
   useEffect(() => {
     let saved = "light";
 
@@ -388,7 +495,10 @@ export default function Header() {
     setThemeMenuOpen(false);
   }
 
+  // ─────────────────────────────────────────────────────────
   // Restore saved locale
+  // ─────────────────────────────────────────────────────────
+
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
@@ -409,7 +519,68 @@ export default function Header() {
     window.dispatchEvent(new CustomEvent("sukilo:locale", { detail: next }));
   }
 
+  const currentCountry =
+    COUNTRIES.find((c) => c.code === locale.country) || COUNTRIES[0];
+
+  const localeFields = [
+    {
+      label: "Country",
+      value: locale.country,
+      onChange: (v) => updateLocale(defaultsFor(v)),
+      options: COUNTRIES.map((c) => ({ value: c.code, label: c.name })),
+    },
+    {
+      label: "Language",
+      value: locale.language,
+      onChange: (v) => updateLocale({ ...locale, language: v }),
+      options: currentCountry.languages.map((l) => ({
+        value: l,
+        label: l,
+      })),
+    },
+    {
+      label: "Currency",
+      value: locale.currency,
+      onChange: (v) => updateLocale({ ...locale, currency: v }),
+      options: currenciesFor(currentCountry).map((c) => ({
+        value: c,
+        label: c,
+      })),
+    },
+  ];
+
+  // ─────────────────────────────────────────────────────────
+  // Search
+  // ─────────────────────────────────────────────────────────
+
+  function handleSearch(e) {
+    e.preventDefault();
+
+    if (!searchQuery.trim()) return;
+
+    router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // Authentication
+  // ─────────────────────────────────────────────────────────
+
+  async function handleSignOut() {
+    setOpenMenu(null);
+
+    await signOut();
+
+    router.push("/");
+  }
+
+  const toggle = (name) => {
+    setOpenMenu((m) => (m === name ? null : name));
+  };
+
+  // ─────────────────────────────────────────────────────────
   // Category bar visibility on scroll
+  // ─────────────────────────────────────────────────────────
+
   useEffect(() => {
     let last = window.scrollY;
     let ticking = false;
@@ -446,7 +617,10 @@ export default function Header() {
     };
   }, []);
 
+  // ─────────────────────────────────────────────────────────
   // Lock page scroll while mobile drawer is open
+  // ─────────────────────────────────────────────────────────
+
   useEffect(() => {
     document.body.style.overflow = drawerOpen ? "hidden" : "";
 
@@ -455,8 +629,10 @@ export default function Header() {
     };
   }, [drawerOpen]);
 
-  // Close dropdowns on outside click (a click inside one dropdown also
-  // closes the others) and on Escape
+  // ─────────────────────────────────────────────────────────
+  // Close dropdowns on outside click and Escape
+  // ─────────────────────────────────────────────────────────
+
   useEffect(() => {
     function handleClick(e) {
       const inside = e.target.closest("[data-dropdown]")?.dataset.dropdown;
@@ -470,6 +646,7 @@ export default function Header() {
         setOpenMenu(null);
         setThemeMenuOpen(false);
         setDrawerOpen(false);
+        setBarcodeOpen(false);
       }
     }
 
@@ -482,52 +659,9 @@ export default function Header() {
     };
   }, []);
 
-  const currentCountry =
-    COUNTRIES.find((c) => c.code === locale.country) || COUNTRIES[0];
-
-  const toggle = (name) => {
-    setOpenMenu((m) => (m === name ? null : name));
-  };
-
-  function handleSearch(e) {
-    e.preventDefault();
-
-    if (!searchQuery.trim()) return;
-
-    router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
-  }
-
-  async function handleSignOut() {
-    setOpenMenu(null);
-
-    await signOut();
-
-    router.push("/");
-  }
-
-  const localeFields = [
-    {
-      label: "Country",
-      value: locale.country,
-      onChange: (v) => updateLocale(defaultsFor(v)),
-      options: COUNTRIES.map((c) => ({ value: c.code, label: c.name })),
-    },
-    {
-      label: "Language",
-      value: locale.language,
-      onChange: (v) => updateLocale({ ...locale, language: v }),
-      options: currentCountry.languages.map((l) => ({ value: l, label: l })),
-    },
-    {
-      label: "Currency",
-      value: locale.currency,
-      onChange: (v) => updateLocale({ ...locale, currency: v }),
-      options: currenciesFor(currentCountry).map((c) => ({
-        value: c,
-        label: c,
-      })),
-    },
-  ];
+  // ─────────────────────────────────────────────────────────
+  // Render
+  // ─────────────────────────────────────────────────────────
 
   return (
     <>
@@ -551,13 +685,7 @@ export default function Header() {
 
           <button
             type="button"
-            onClick={() => {
-              setAnnouncementVisible(false);
-
-              try {
-                sessionStorage.setItem(ANNOUNCEMENT_STORAGE_KEY, "true");
-              } catch {}
-            }}
+            onClick={closeAnnouncement}
             aria-label="Close announcement"
             className="flex h-6 w-6 items-center justify-center rounded transition hover:bg-white/15"
           >
@@ -567,7 +695,7 @@ export default function Header() {
       )}
 
       <header className="sticky top-0 z-50 font-sans text-gray-900 dark:text-gray-100">
-        {/* ───────── Row 1: Logo, Search, Actions ───────── */}
+        {/* Row 1: Logo, Search, Actions */}
         <div className="relative z-20 border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
           <div className="container-page flex flex-wrap items-center gap-x-4 gap-y-3 py-3 md:flex-nowrap md:gap-x-8 md:py-2">
             {/* Logo */}
@@ -582,16 +710,16 @@ export default function Header() {
                 height={260}
                 priority
                 className="
-                h-7 w-auto sm:h-8 md:h-10
-                rounded
-                bg-red-500
-                shadow-[0_4px_0_#991b1b,0_8px_15px_rgba(0,0,0,0.35)]
-                transition-all duration-300 ease-out
-                group-hover:-translate-y-1
-                group-hover:rotate-x-6
-                group-hover:shadow-[0_8px_0_#991b1b,0_14px_22px_rgba(0,0,0,0.35)]
-                active:translate-y-1
-                active:shadow-[0_1px_0_#991b1b,0_3px_5px_rgba(0,0,0,0.3)]
+                  h-7 w-auto sm:h-8 md:h-10
+                  rounded
+                  bg-red-500
+                  shadow-[0_4px_0_#991b1b,0_8px_15px_rgba(0,0,0,0.35)]
+                  transition-all duration-300 ease-out
+                  group-hover:-translate-y-1
+                  group-hover:rotate-x-6
+                  group-hover:shadow-[0_8px_0_#991b1b,0_14px_22px_rgba(0,0,0,0.35)]
+                  active:translate-y-1
+                  active:shadow-[0_1px_0_#991b1b,0_3px_5px_rgba(0,0,0,0.3)]
                 "
               />
             </Link>
@@ -618,7 +746,7 @@ export default function Header() {
                 className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-gray-900 placeholder:text-gray-500 outline-none ring-0 focus:outline-none focus:ring-0 dark:text-gray-100 dark:placeholder:text-gray-400 md:text-base"
               />
 
-              {/* Hidden image input */}
+              {/* Image Search Input */}
               <input
                 ref={imageInputRef}
                 type="file"
@@ -630,16 +758,14 @@ export default function Header() {
 
                   if (file) {
                     console.log("Selected image for visual search:", file);
-
                     // Visual search API integration will go here.
                   }
 
-                  // Allow selecting the same image again
                   e.target.value = "";
                 }}
               />
 
-              {/* Camera / Visual Search Button */}
+              {/* Image Search Button */}
               <button
                 type="button"
                 onClick={() => imageInputRef.current?.click()}
@@ -649,20 +775,167 @@ export default function Header() {
               >
                 <Camera className="h-5 w-5" strokeWidth={1.8} />
               </button>
+
+              {/* Barcode Search Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setBarcodeOpen(true);
+                  setBarcodeError("");
+                  setBarcodeProduct(null);
+                }}
+                aria-label="Search by barcode"
+                title="Search by barcode"
+                className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-[#41c9b4] dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-[#41c9b4]"
+              >
+                <ScanBarcode className="h-5 w-5" strokeWidth={2} />
+              </button>
             </form>
+
+            {/* Barcode Search Modal */}
+            {barcodeOpen && (
+              <div
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+                onClick={() => setBarcodeOpen(false)}
+              >
+                <div
+                  className="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl dark:bg-gray-900"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="mb-4 flex items-center justify-between">
+                    <div>
+                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                        Search by Barcode
+                      </h2>
+
+                      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        Enter the product's barcode number.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setBarcodeOpen(false)}
+                      aria-label="Close barcode search"
+                      className="rounded-md p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleBarcodeSearch}>
+                    <label
+                      htmlFor="barcode-input"
+                      className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      Barcode Number
+                    </label>
+
+                    <div className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 focus-within:border-[#41c9b4] dark:border-gray-700">
+                      <ScanBarcode className="h-5 w-5 shrink-0 text-gray-400" />
+
+                      <input
+                        id="barcode-input"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        autoFocus
+                        value={barcodeValue}
+                        onChange={(e) => {
+                          setBarcodeValue(e.target.value);
+                          setBarcodeError("");
+                          setBarcodeProduct(null);
+                        }}
+                        placeholder="Enter barcode (EAN / UPC / GTIN)"
+                        className="h-11 min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none dark:text-white"
+                      />
+                    </div>
+
+                    {barcodeError && (
+                      <p className="mt-2 text-sm text-red-500">
+                        {barcodeError}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={barcodeLoading}
+                      className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#41c9b4] px-4 text-sm font-semibold text-white transition hover:bg-[#35b5a2] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {barcodeLoading ? "Searching..." : "Find Product"}
+                    </button>
+                  </form>
+
+                  {/* Matching Product */}
+                  {barcodeProduct && (
+                    <div className="mt-5 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                      <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-green-600">
+                        <ScanBarcode className="h-4 w-4" />
+                        Product Found
+                      </div>
+
+                      <h3 className="font-semibold text-gray-900 dark:text-white">
+                        {barcodeProduct.name ||
+                          barcodeProduct.title ||
+                          barcodeProduct.product_name ||
+                          "Matching Product"}
+                      </h3>
+
+                      {barcodeProduct.brand && (
+                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                          Brand: {barcodeProduct.brand}
+                        </p>
+                      )}
+
+                      {barcodeProduct.price != null && (
+                        <p className="mt-2 font-semibold text-[#41c9b4]">
+                          Rs. {barcodeProduct.price}
+                        </p>
+                      )}
+
+                      {barcodeProduct.gtin && (
+                        <p className="mt-1 text-xs text-gray-500">
+                          Barcode: {barcodeProduct.gtin}
+                        </p>
+                      )}
+
+                      <details className="mt-3">
+                        <summary className="cursor-pointer text-xs text-gray-500">
+                          View full product response
+                        </summary>
+
+                        <pre className="mt-2 max-h-48 overflow-auto rounded bg-gray-50 p-2 text-xs dark:bg-gray-800">
+                          {JSON.stringify(barcodeProduct, null, 2)}
+                        </pre>
+                      </details>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Right Side */}
             <div className="order-2 ml-auto flex items-center gap-2 sm:gap-3 md:order-3 md:ml-0 md:gap-4">
               {/* Wishlist */}
               <Link
                 href="/wishlist"
-                aria-label="Wishlist"
+                aria-label={`Wishlist${wishlistCount ? `, ${wishlistCount} items` : ""}`}
+                title="Wishlist"
                 className={iconButton}
               >
-                <Heart className="h-5 w-5" strokeWidth={1.8} />
+                <Heart
+                  className="h-5 w-5 transition-colors"
+                  strokeWidth={1.8}
+                />
+
+                {wishlistCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#ff7f2a] px-1 text-[11px] font-bold leading-none text-white">
+                    {wishlistCount > 99 ? "99+" : wishlistCount}
+                  </span>
+                )}
               </Link>
 
-              {/* Cart – `data-cart-icon` is the target of the add-to-cart animation */}
+              {/* Cart */}
               <Link
                 href="/cart"
                 data-cart-icon
@@ -879,7 +1152,7 @@ export default function Header() {
           </div>
         </div>
 
-        {/* ───────── Row 2: Category navigation ───────── */}
+        {/* Row 2: Category Navigation */}
         <nav
           aria-label="Categories"
           aria-hidden={navHidden}
@@ -888,7 +1161,7 @@ export default function Header() {
           }`}
         >
           <div className="container-page flex h-full items-center">
-            {/* Desktop category navigation */}
+            {/* Desktop */}
             <ul className="hidden w-full items-center justify-between lg:flex">
               {NAV_ITEMS.map((node, i) => (
                 <DesktopNode
@@ -899,7 +1172,7 @@ export default function Header() {
               ))}
             </ul>
 
-            {/* Mobile / tablet category navigation */}
+            {/* Mobile / Tablet */}
             <div className="flex min-w-0 flex-1 items-center gap-4 lg:hidden">
               <button
                 type="button"
@@ -926,10 +1199,10 @@ export default function Header() {
         </nav>
       </header>
 
-      {/* Spacer for the category bar */}
+      {/* Spacer for category bar */}
       <div aria-hidden="true" className={NAV_H} />
 
-      {/* ───────── Mobile category drawer ───────── */}
+      {/* Mobile Category Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-[60] flex flex-col bg-white font-sans dark:bg-gray-900 lg:hidden">
           <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700">

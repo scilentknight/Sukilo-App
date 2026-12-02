@@ -1,5 +1,7 @@
 "use client";
 
+import { Package2 } from "lucide-react";
+
 /** Skeleton shimmer block for loading states. */
 export function Skeleton({ className = "" }) {
   return (
@@ -54,7 +56,6 @@ export function LoadingSpinner({ message = "Loading…" }) {
 
 export default LoadingSpinner;
 
-/** Inline alert for errors and notices. */
 export function Alert({ type = "error", children }) {
   const styles = {
     error: "bg-rose-50 border-rose-200 text-rose-800",
@@ -75,8 +76,10 @@ export function Alert({ type = "error", children }) {
 /** Empty state with optional action. */
 export function EmptyState({ title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
-      <div className="text-4xl">📦</div>
+    <div className="flex flex-col items-center justify-center text-center gap-3">
+      <div className="text-4xl">
+        <Package2 size={40} />
+      </div>
       <h3 className="font-semibold text-ink-800 text-lg">{title}</h3>
       {description && (
         <p className="text-ink-500 text-sm max-w-sm">{description}</p>
